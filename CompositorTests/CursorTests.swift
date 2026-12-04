@@ -267,7 +267,7 @@ struct CursorTests {
         #expect(NSCursor.current === CanvasView.duplicateCursor, "Option over a layer's name offers to duplicate it")
         let row = try #require(table.view(atColumn: 0, row: 0, makeIfNecessary: false))
         // The thumbnail's label is "Select image: <name>", in the interface language, so the prefix comes from the same key.
-        let selectsImage = String(format: localizedString("Select %@: %@"), localizedString("image"), "")
+        let selectsImage = localized("Select image: %@", "")
         let thumbnail = try #require(descendants(row).first {
             $0 is NSButton && !$0.isHiddenOrHasHiddenAncestor && $0.accessibilityLabel()?.hasPrefix(selectsImage) == true
         })

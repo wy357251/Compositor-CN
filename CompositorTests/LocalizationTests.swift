@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Sparkle
 import SwiftUI
 import Testing
 @testable import Compositor
@@ -106,7 +107,14 @@ struct LocalizationTests {
                     "Haze", "Intensity", "Shafts", "Keep Subject Clear", "Depth Contrast", "Fringe", "Choke",
                     "Add Light", "Remove this light", "Extract Depth", "Distances", "Preserve Details",
                     "Color Noise", "Expand Selection", "Feather Selection", "Align left", "Align right",
-                    "black", "gray", "white", "Pause", "Play", "Delete layer mask", "New filter layer"] {
+                    "black", "gray", "white", "Pause", "Play", "Delete layer mask", "New filter layer",
+                    // 1.8.x: the Settings window, video layers, the second depth filter, dialog and panel titles.
+                    "Settings", "General", "Updates", "Appearance", "Allow MCP control", "Release Notes",
+                    "Check for updates automatically", "Grab Frame", "Movie playhead", "Frame delay", "Mute movie",
+                    "Zoom in", "Zoom out", "width", "height", "Instagram Portrait", "YouTube Thumb", "Aquas",
+                    "Oranges", "Purples", "Export As", "Canvas Size", "Image Size", "Trim", "Open Project",
+                    "Save Project As", "Layer Mask", "CMYK Proof Colors", "Search Layers", "Search Fonts",
+                    "Stop viewing the mask", "Other formats: TIFF, PDF and GIF"] {
             #expect(localizedString(key) != key, "\(key) is still English")
         }
         #expect(localized("Align %@", localizedString("Left Edges")) != "Align Left Edges")
@@ -117,6 +125,13 @@ struct LocalizationTests {
         #expect(localized("Light %@", 2).contains("2"))
         #expect(localized("Enter a whole number from 1 to %@ px.", 500).contains("500"))
         #expect(localized(" · Feather %@ px", 5).contains("5"))
+        #expect(localized("Frame %@ of %@", 3, 12).contains("3") && localized("Frame %@ of %@", 3, 12).contains("12"))
+        #expect(localized("In %@   Out %@", 10, 240).contains("240"))
+        #expect(localized("Close %@", "Untitled").contains("Untitled"))
+        #expect(localized("Clipping mask based on %@. Option-click the bottom of its row to release.", "BG").contains("BG"))
+        // The escaped percent has to survive as a percent, which is the bug this file exists to remember.
+        let zoom = localized("Zoom in (⌘+), now %@. At 100%% each pixel of the export is one pixel of the screen", 100)
+        #expect(zoom.contains("100%"), "escaped percent came back as: \(zoom)")
     }
 
     /// Laid out in a hosting view the way the sheet is: the body runs, so a line that crashes, crashes here.
@@ -185,6 +200,13 @@ struct LocalizationTests {
         for kind in LayerEffectKind.allCases {
             render(EffectsSheet(session: session, kind: kind), "Layer Effect (\(kind.rawValue))")
         }
+    }
+
+    @Test func settingsWindowLaysOut() throws {
+        // The Settings window is new in 1.8.0 and mostly AppKit-free; the updater is only held, never started.
+        let driver = SPUStandardUserDriver(hostBundle: .main, delegate: nil)
+        let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: nil)
+        render(CompositorSettingsView(updater: updater), "Settings")
     }
 
     @Test func adjustmentSheetsLayOut() throws {

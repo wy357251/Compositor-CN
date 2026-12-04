@@ -107,13 +107,13 @@ struct ImageSizeSheet: View {
         }
     }
 
-    var body: some View { sheet.roundedControls() }
+    var body: some View { sheet.roundedControls().panelSurface().toggleStyle(.checkbox) }
     @ViewBuilder private var sheet: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Image Size").font(.title2.bold())
+            Text("Image Size").font(.title2.bold()).modifier(PanelTitleColor())
             Text(verbatim: localized("Current: %@ × %@ pixels", document.width, document.height)).foregroundStyle(.secondary)
             Picker("Units", selection: $unit) {
-                ForEach(units.filter { resample || ($0 != "Pixels" && $0 != "Percent") }, id: \.self) { Text(verbatim: localizedString($0)) }
+                ForEach(units.filter { resample || ($0 != "Pixels" && $0 != "Percent") }, id: \.self) { Text($0) }
             }
             HStack {
                 Text("Width").frame(width: 75, alignment: .leading)
@@ -170,7 +170,8 @@ struct ImageSizeSheet: View {
                     guard valid else { return }
                     finish(ImageSizeOptions(width: Int(width.rounded()), height: Int(height.rounded()),
                         resolution: resolution, sampling: sampling))
-                }.configuredNativeShortcut(.return).disabled(!valid)
+                }.configuredNativeShortcut(.return)
+                    .disabled(!valid)
             }
         }.textFieldStyle(.roundedBorder).padding(24).frame(width: 430)
     }

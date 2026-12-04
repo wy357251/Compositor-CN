@@ -9,11 +9,10 @@ struct CameraRawGeometryControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Upright").font(.subheadline)
-            Picker("Upright", selection: uprightBinding) {
-                ForEach(CameraRawUprightMode.allCases, id: \.self) { Text(verbatim: localizedString($0.rawValue)).tag($0) }
+            CompositorSegmentedPicker("Upright", selection: uprightBinding,
+                                     options: CameraRawUprightMode.allCases) {
+                Text(verbatim: localizedString($0.rawValue))
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
             .help("Off leaves the picture as it is. Guided straightens from lines you draw on the picture.")
             if raw.geometry.upright == .guided {
                 Button {
@@ -99,11 +98,11 @@ struct CameraRawCalibrationControls: View {
                 ForEach(CameraRawProcessVersion.allCases, id: \.self) { Text(verbatim: localizedString($0.rawValue)).tag($0) }
             }
             .help("Chooses how strongly the calibration sliders below are applied. Version 6 is the current default.")
-            Text(verbatim: localizedString(raw.calibration.process.summary))
+            Text(raw.calibration.process.summary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .help(localizedString(raw.calibration.process.summary))
+                .help(raw.calibration.process.summary)
             Text("Shadows").font(.subheadline)
             calibrationSlider("Tint", \.shadowTint, help: "Adds green or magenta to the darkest tones.")
             Text("Red Primary").font(.subheadline)

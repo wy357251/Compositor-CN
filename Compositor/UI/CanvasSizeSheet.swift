@@ -66,12 +66,12 @@ struct CanvasSizeSheet: View {
         return CanvasExtensionColor(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent)
     }
 
-    var body: some View { sheet.roundedControls() }
+    var body: some View { sheet.roundedControls().panelSurface().toggleStyle(.checkbox) }
     @ViewBuilder private var sheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Canvas Size").font(.title2.bold())
+            Text("Canvas Size").font(.title2.bold()).modifier(PanelTitleColor())
             Text(verbatim: localized("Current: %@ × %@ pixels", draft.originalWidth, draft.originalHeight))
-            Text(verbatim: localized("%@ uncompressed RGBA canvas", bytes(draft.originalWidth, draft.originalHeight)))
+            Text("\(bytes(draft.originalWidth, draft.originalHeight)) uncompressed RGBA canvas")
                 .font(.callout).foregroundStyle(.secondary)
             Divider()
             Picker("Units", selection: $draft.unit) {
@@ -113,7 +113,7 @@ struct CanvasSizeSheet: View {
                                     }
                                     .tint(index == anchor ? .accentColor : .secondary)
                                     .help(anchorNames[index]).accessibilityLabel(anchorNames[index])
-                                    .accessibilityValue(index == anchor ? localizedString("Selected") : "")
+                                    .accessibilityValue(localizedString(index == anchor ? "Selected" : ""))
                                 }
                             }
                         }
@@ -126,7 +126,7 @@ struct CanvasSizeSheet: View {
                 }.padding(.top, 28)
             }
             Picker("Canvas extension", selection: $extensionChoice) {
-                ForEach(["Transparent", "Foreground", "Background", "Black", "White", "Custom"], id: \.self) { Text(verbatim: localizedString($0)) }
+                ForEach(["Transparent", "Foreground", "Background", "Black", "White", "Custom"], id: \.self) { Text($0) }
             }
             if extensionChoice == "Custom" {
                 HStack(spacing: 8) {
@@ -142,7 +142,8 @@ struct CanvasSizeSheet: View {
                     guard draft.valid else { return }
                     DialogColorSwatch.closePicker(session)
                     finish(CanvasSizeOptions(width: Int(draft.width.rounded()), height: Int(draft.height.rounded()), anchor: anchor, fill: fill))
-                }.configuredNativeShortcut(.return).disabled(!draft.valid)
+                }.configuredNativeShortcut(.return)
+                    .disabled(!draft.valid)
             }
         }.textFieldStyle(.roundedBorder).padding(24).frame(width: 450)
     }

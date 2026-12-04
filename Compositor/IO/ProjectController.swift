@@ -8,6 +8,7 @@ final class ProjectController {
     weak var window: NSWindow?
     weak var workspace: ProjectWorkspace?
     private var saveGeneration = 0
+    private lazy var gridPanel = FloatingPanelController(name: "gridSettings")
     /// Keeps the document in step with its package when something else writes it. See ProjectController+ExternalChanges.
     let externalChanges = ExternalChangeState()
     var canStart: Bool {
@@ -84,7 +85,7 @@ final class ProjectController {
             panel.allowedContentTypes = [.png]
             panel.canCreateDirectories = true
             panel.isExtensionHidden = false
-            panel.title = "Export Layer as PNG"
+            panel.title = localizedString("Export Layer as PNG")
             panel.nameFieldStringValue = names[0]
             guard await run(panel), let url = panel.url else { return }
             urls = [url]
@@ -94,7 +95,7 @@ final class ProjectController {
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
             panel.canCreateDirectories = true
-            panel.title = "Export \(layers.count) Layers as PNGs"
+            panel.title = localized("Export %@ Layers as PNGs", layers.count)
             panel.message = "Choose a folder for the layers’ PNGs."
             panel.prompt = "Export"
             guard await run(panel), let url = panel.url else { return }
@@ -158,7 +159,8 @@ final class ProjectController {
             let chosen: (data: Data, format: ExportFormat)? = await withCheckedContinuation { continuation in
                 let sheet = NSWindow()
                 sheet.styleMask = [.titled, .fullSizeContentView]
-                sheet.title = "Export As"
+                sheet.title = localizedString("Export As")
+                sheet.titleVisibility = .hidden
                 sheet.contentViewController = NSHostingController(rootView: ExportAsSheet(
                     raster: raster, deepRaster: deepRaster, hdrRaster: hdrRaster, snapshot: snapshot, session: session,
                     format: exportedFormat ?? Self.startingFormat(source: session.sourceImageURL, projectURL: session.projectURL)) { chosen in
@@ -192,7 +194,7 @@ final class ProjectController {
     /// back out as a PNG, otherwise the format last used.
     static func startingFormat(source: URL?, projectURL: URL?) -> ExportFormat {
         guard projectURL == nil, let source, let type = UTType(filenameExtension: source.pathExtension) else { return lastExportFormat }
-        return [ExportFormat.png, .jpeg, .tiff, .gif, .exr].first { type.conforms(to: $0.type) } ?? lastExportFormat
+        return [ExportFormat.png, .jpeg, .tiff, .gif, .exr, .psd].first { type.conforms(to: $0.type) } ?? lastExportFormat
     }
 
     /// The name an export starts with: the project's, or the image the document began as, or Untitled.
@@ -223,7 +225,8 @@ final class ProjectController {
         let options: CanvasSizeOptions? = await withCheckedContinuation { continuation in
             let sheet = NSWindow()
             sheet.styleMask = [.titled, .fullSizeContentView]
-            sheet.title = "Canvas Size"
+            sheet.title = localizedString("Canvas Size")
+            sheet.titleVisibility = .hidden
             sheet.contentViewController = NSHostingController(rootView: CanvasSizeSheet(document: document, session: session) { options in
                 window.endSheet(sheet)
                 sheet.orderOut(nil)
@@ -245,7 +248,8 @@ final class ProjectController {
         let options: ImageSizeOptions? = await withCheckedContinuation { continuation in
             let sheet = NSWindow()
             sheet.styleMask = [.titled, .fullSizeContentView]
-            sheet.title = "Image Size"
+            sheet.title = localizedString("Image Size")
+            sheet.titleVisibility = .hidden
             sheet.contentViewController = NSHostingController(rootView: ImageSizeSheet(document: document) { options in
                 window.endSheet(sheet)
                 sheet.orderOut(nil)
@@ -267,7 +271,8 @@ final class ProjectController {
         let options: TrimOptions? = await withCheckedContinuation { continuation in
             let sheet = NSWindow()
             sheet.styleMask = [.titled, .fullSizeContentView]
-            sheet.title = "Trim"
+            sheet.title = localizedString("Trim")
+            sheet.titleVisibility = .hidden
             sheet.contentViewController = NSHostingController(rootView: TrimSheet { options in
                 window.endSheet(sheet)
                 sheet.orderOut(nil)
@@ -287,30 +292,37 @@ final class ProjectController {
 
     /// View > Grid Settings…: changes only how the grid is drawn and snapped to, so nothing is saved or undone. The
     /// grid shows while the sheet is open, changing as it's edited, and goes back to how it was on Cancel.
-    func gridSettings() async {
-        guard let window, window.attachedSheet == nil else { return }
-        let original = (grid: session.layoutGrid, appearance: session.gridAppearance, shown: session.showsGrid)
-        session.showsGrid = true
-        let settings: (LayoutGrid, GridAppearance)? = await withCheckedContinuation { continuation in
-            let sheet = NSWindow()
-            sheet.styleMask = [.titled, .fullSizeContentView]
-            sheet.title = "Grid"
-            sheet.contentViewController = NSHostingController(rootView: GridSettingsSheet(
-                session: session, grid: original.grid, appearance: original.appearance,
-                preview: { [session] grid, appearance in
-                    session.layoutGrid = grid
-                    session.gridAppearance = appearance
-                }) { settings in
-                    window.endSheet(sheet)
-                    sheet.orderOut(nil)
-                    sheet.contentViewController = nil
-                    continuation.resume(returning: settings)
-                })
-            window.beginSheet(sheet)
+    func gridSettings() {
+        guard let window, window.attachedSheet == nil, session.document != nil else { return }
+        if session.gridPreview != nil {
+            gridPanel.bringToFront()
+            return
         }
-        session.showsGrid = original.shown
-        session.layoutGrid = settings?.0 ?? original.grid
-        session.gridAppearance = settings?.1 ?? original.appearance
+        guard canStart else { return }
+        session.gridPreview = (session.layoutGrid, session.gridAppearance)
+        gridPanel.onClose = { [weak self] in self?.cancelGridSettings() }
+        gridPanel.show(title: "Grid Settings", content: GridSettingsSheet(
+            session: session, grid: session.layoutGrid, appearance: session.gridAppearance,
+            preview: { [session] grid, appearance in
+                guard session.gridPreview != nil else { return }
+                session.gridPreview = (grid, appearance)
+            }, finish: { [weak self] settings in
+                guard let self, self.session.gridPreview != nil else { return }
+                if let (grid, appearance) = settings {
+                    self.session.layoutGrid = grid
+                    self.session.gridAppearance = appearance
+                }
+                self.cancelGridSettings()
+            }))
+    }
+
+    func cancelGridSettings() {
+        guard session.gridPreview != nil else { return }
+        if session.colorPicker?.target == .dialog(title: GridSettingsSheet.colorPickerTitle) {
+            session.closeColorPicker(commit: false)
+        }
+        session.gridPreview = nil
+        gridPanel.close()
     }
 
     private func saveCurrent(asNew: Bool = false) async -> Bool {
@@ -334,7 +346,7 @@ final class ProjectController {
             panel.nameFieldStringValue = session.projectURL?.lastPathComponent
                 ?? source.map { $0.deletingPathExtension().lastPathComponent + ".comp" } ?? "Untitled.comp"
             if let source { panel.directoryURL = source.deletingLastPathComponent() }
-            panel.title = asNew ? "Save Project As" : "Save Project"
+            panel.title = localizedString(asNew ? "Save Project As" : "Save Project")
             let response: NSApplication.ModalResponse
             if let window { response = await panel.beginSheetModal(for: window) }
             else { response = await panel.begin() }
@@ -386,7 +398,7 @@ final class ProjectController {
             panel.allowsMultipleSelection = false
             panel.canChooseDirectories = false
             panel.treatsFilePackagesAsDirectories = false
-            panel.title = "Open Project"
+            panel.title = localizedString("Open Project")
             let response: NSApplication.ModalResponse
             if let window { response = await panel.beginSheetModal(for: window) }
             else { response = await panel.begin() }
@@ -532,6 +544,8 @@ enum ExportFormat: String, CaseIterable {
     case png = "PNG", jpeg = "JPEG", tiff = "TIFF", pdf = "PDF", gif = "GIF", exr = "EXR"
     /// Layers packed into a PNG's red, green, blue and alpha, for game textures (see `ChannelPack`).
     case channelPack = "Channel Pack"
+    /// The layers, for Photoshop and After Effects (see `PSDWriter`). Last, as an interchange format.
+    case psd = "PSD"
     var type: UTType {
         switch self {
         case .png, .channelPack: .png
@@ -540,6 +554,7 @@ enum ExportFormat: String, CaseIterable {
         case .tiff: .tiff
         case .pdf: .pdf
         case .exr: .openEXR
+        case .psd: .photoshopImage
         }
     }
 }

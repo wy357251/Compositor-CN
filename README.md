@@ -1,6 +1,6 @@
 # Compositor-CN
 
-Compositor 的简体中文分支。上游是 [robbietilton/Compositor](https://github.com/robbietilton/Compositor)——一款面向 Mac 的免费开源图像编辑器，自称 "The Photoshop alternative for Mac"。本仓库在它的基础上加入简体中文界面，内容跟随上游 **v1.5.10**。
+Compositor 的简体中文分支。上游是 [robbietilton/Compositor](https://github.com/robbietilton/Compositor)——一款面向 Mac 的免费开源图像编辑器，自称 "The Photoshop alternative for Mac"。本仓库在它的基础上加入简体中文界面，内容跟随上游 **v1.8.2**。
 
 Adobe Photoshop 太贵，而 GIMP 之类的工具又不够顺手，难以让人保持专注——这是原作者 Robbie Tilton 做 Compositor 的原因。目标是做一个功能完整、完全免费开源的图像编辑器：他过去用 Photoshop 做合成与后期，所以 Compositor 围绕那套工作流设计，提供产出像素级成图所需的工具。因为开源，你可以直接拿到 Xcode 工程，按需添加、移除或修改任何功能。
 
@@ -38,11 +38,11 @@ brew install --cask robbietilton-compositor
 defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 ```
 
-译文存放在 `Compositor/Localizable.xcstrings`（Xcode String Catalog，1063 个键），工程在 `knownRegions` 里注册了 `"zh-Hans"`。绝大部分界面靠 SwiftUI 的 `LocalizedStringKey` 自动生效，不需要改代码；只有少数地方加了改动，见下。
+译文存放在 `Compositor/Localizable.xcstrings`（Xcode String Catalog，1147 个键），工程在 `knownRegions` 里注册了 `"zh-Hans"`。绝大部分界面靠 SwiftUI 的 `LocalizedStringKey` 自动生效，不需要改代码；只有少数地方加了改动，见下。
 
 覆盖范围目前是这样的：
 
-- **已中文化**：菜单栏与全部命令（含「滤镜」子菜单、「新建调整图层」子菜单）、编辑菜单里的撤销 / 重做动作名、图层面板的右键命令与效果行、各处下拉框的取值（单位、形状、抖动样式、镜头效果、散景形状、Camera Raw 分区等）、命令面板（⌘F）、工具属性栏、调整与滤镜面板的参数名与其 tooltip、画布大小的锚点（左上 / 居中…）与动态行数、对齐与分布图层的按钮与 tooltip、图像大小对话框、导出对话框、参考线、**全部 11 个错误类型的提示文字**（工程损坏、导入导出失败、选区过于复杂等），以及大部分 tooltip 与 VoiceOver 标签——含 1.6.x 新增的体积光、边缘光、减少杂色面板，GIF 与导出预览的播放暂停按钮，选区扩展 / 收缩 / 羽化，图层页签的拖放提示，以及「显示附加元素」「距离」开关。
+- **已中文化**：菜单栏与全部命令（含「滤镜」子菜单、「新建调整图层」子菜单）、编辑菜单里的撤销 / 重做动作名、图层面板的右键命令与效果行、各处下拉框的取值（单位、形状、抖动样式、镜头效果、散景形状、Camera Raw 分区等）、命令面板（⌘F）、工具属性栏、调整与滤镜面板的参数名与其 tooltip、画布大小的锚点（左上 / 居中…）与动态行数、对齐与分布图层的按钮与 tooltip、1.8 新增的设置窗口（通用 / 快捷键 / 更新、外观、MCP 连接）、视频与 GIF 时间轴控件、画布上方的图层蒙版与校样胶囊、以及对话框与面板的窗口标题（「导出为」「画布大小」「打开项目」…）、图像大小对话框、导出对话框、参考线、**全部 11 个错误类型的提示文字**（工程损坏、导入导出失败、选区过于复杂等），以及大部分 tooltip 与 VoiceOver 标签——含 1.6.x 新增的体积光、边缘光、减少杂色面板，GIF 与导出预览的播放暂停按钮，选区扩展 / 收缩 / 羽化，图层页签的拖放提示，以及「显示附加元素」「距离」开关。
 - **无需翻译**：裁切比例（`1:1`、`4:3`、`16:9`）、色彩缩写（`RGB`、`HSL`）与只含数字单位的动态文案（`1,200 × 800 px`、`150%`、`40 ms · 25 fps`），两种语言写法相同。
 - **故意保持英文**：图层的默认名（`Layer 1`、形状与滤镜产生的图层名）。这些会被写进 `.comp` 工程文件，属于文档内容而不是界面文字，本地化会让分支的工程与上游不一致。
 
@@ -51,11 +51,13 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 1. **枚举名当标题用**。菜单与撤销标题原先显示枚举的 `rawValue`（`Gaussian Blur`、`Add Noise` 等），而 `AdjustmentKind` 的 `rawValue` 同时是写进工程文件的存档键，不能改。所以给 `FilterKind`、`AdjustmentKind`、`LayerEffectKind` 各加了一层只用于显示的 `displayName`，`rawValue` 原样保留。
 2. **AppKit 构造的菜单**。图层面板右键菜单用 `NSMenuItem(title:)`，它收的是普通 `String`，不会自动查表，所以在构造处显式走 `localizedString(_:)`。
 3. **撤销标题**。在 `EditorSession.beginEdit` 里统一查一次表，各处传入的英文动作名因此自动跟随界面语言；由名称拼出的标题（`Add %@`、`Edit %@ Adjustment`）走 `localized(_:_:)`。
-4. **AppKit 的 tooltip 与 VoiceOver 标签**。`NSToolbar`/`NSButton` 的 `toolTip = "…"` 和 `setAccessibilityLabel("…")` 收的都是普通 `String`，SwiftUI 那套自动机制完全管不到，所以在赋值处走 `localizedString(_:)`。
+4. **AppKit 的 tooltip、VoiceOver 标签与窗口标题**。`toolTip = "…"`、`setAccessibilityLabel("…")`、`NSMenuItem(title:)`、`field.placeholderString`、`stringValue = "…"`、`window.title` / `sheet.title` / `panel.title` 收的都是普通 `String`，SwiftUI 的自动机制完全管不到，所以在赋值处走 `localizedString(_:)`；带名称的要拆成格式键（`localized("Clipped to %@", name)`），否则键里会混进图层名。
 
-第五类最容易漏：**面板自己的 helper 用 `String` 形参收英文字面量**。滤镜与 Camera Raw 面板把参数名和 tooltip 写成 `slider("Exposure", …, help: "Brightens…")`，`CanvasSizeSheet` 把九个锚点写进一个数组，渲染时都是 `Text(变量)` / `.help(变量)`——同一条 SwiftUI 规则，变量不查表，于是整片滑块标签在中文界面下仍是英文。这类只在 helper 内部改：进函数先 `let (title, help) = (localizedString(title), localizedString(help))`，函数体一行不动，200 多个调用点也不用动。`CameraRawSlider` 收到的 `help` 则在 `makeNSView` 里查表，因为那里直接写进 `toolTip`。少数例外保持原样：`LevelsSheet.field(name:)` 与 `NewCanvasSheet.dimension(title:)` 的名称同时用作无障碍标识符和比较条件，只在显示的两处查表；`X`、`Y`、`R`、`G`、`B`、`°`、`px` 这类符号两种语言写法相同，不入库。
+第五类最容易漏：**面板自己的 helper 用 `String` 形参收英文字面量**。滤镜与 Camera Raw 面板把参数名和 tooltip 写成 `slider("Exposure", …, help: "Brightens…")`，`CanvasSizeSheet` 把九个锚点写进一个数组，渲染时都是 `Text(变量)` / `.help(变量)`——同一条 SwiftUI 规则，变量不查表，于是整片滑块标签在中文界面下仍是英文。这类只在 helper 内部改：进函数先 `let (title, help) = (localizedString(title), localizedString(help))`，函数体一行不动，200 多个调用点也不用动。`CameraRawSlider` 收到的 `help` 则在它自己写进 `.help` / `accessibilityLabel` 的那一处查表（1.8 起它是纯 SwiftUI 组件，此前是 `NSViewRepresentable` 写 `toolTip`，规则一样）。少数例外保持原样：`LevelsSheet.field(name:)` 与 `NewCanvasSheet.dimension(title:)` 的名称同时用作无障碍标识符和比较条件，只在显示的两处查表；`X`、`Y`、`R`、`G`、`B`、`°`、`px` 这类符号两种语言写法相同，不入库。
 
 第六类是**算出来的字符串**：`.help(isPlaying ? "Pause" : "Play")`、`.accessibilityLabel(kind.rawValue + " color")`、`show(title: operation.rawValue + " Selection")`、`Text("Light \(index + 1)")`。字面量一旦经过三元式、拼接或插值，SwiftUI 收到的就是 `String`，同样不查表；而插值字面量（`Text("\(x) px")`）虽然走 `LocalizedStringKey`，它生成的目录键无法在不开界面的情况下确定，猜错就是静默失效。所以这类要么在调用处套 `localizedString(...)`（整句成为键），要么改成显式格式键 `localized("Light %@", …)`。纯数字与单位的插值（`1,200 × 800 px`、`150%`、`40 ms · 25 fps`）保持原样，两种语言写法相同。
+
+同步后必跑的两个脚本守的就是这两类：`scripts/audit-strings.py` 列出把显示文字交给变量、三元式、拼接或 AppKit 属性的位置（合并可能不报冲突就把它们退回上游版本，1.6.6 与 1.8.2 都发生过），`scripts/extract-keys.py` 把源码里所有会被当作键的字符串收集起来与目录比对，报出漏登记的键。
 
 带参数的文案统一用 `localized("Current: %@ × %@ pixels", 宽, 高)`：键写死在源码里，因此可以逐条断言解析结果，不依赖 Xcode 的自动抽取（命令行构建不会抽取，只有 GUI 里构建或手动执行 Extract 才会）。两个约定：占位符一律用 `%@`，`localized` 会把参数转成 `NSString`，因为把 `Int` 直接交给 `%@` 会崩溃；译文里若出现字面的百分号，必须写成 `%%`，否则会被当成格式说明符吃掉。
 
@@ -68,6 +70,12 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 在 Xcode 里打开 `Localizable.xcstrings` 会自动抽取代码里尚未登记的键，补录的条目以「未翻译」状态出现，填上译文即可生效。
 
 术语对齐 Adobe Photoshop 简体中文版：`Drop Shadow` → 投影、`Content-Aware Fill` → 内容识别填充、`Copy Merged` → 合并拷贝、`Proof Colors` → 校样颜色、`Gamut Warning` → 色域警告。`Save` 译作「存储」而非 macOS 的「保存」，因为整个应用的交互都在模仿 Photoshop。
+
+## 自动化
+
+会说 MCP 的 AI 应用（ChatGPT、Claude、Claude Code 等）可以直接在 Compositor 里作图：在「设置」里打开「允许 MCP 控制」，再从那里连接你的应用。详见 [docs/mcp.md](docs/mcp.md)（上游文档，未翻译）。
+
+「设置」窗口同时提供**外观**（自动 / 深色 / 浅色，默认仍是深色）。中文界面在三种外观下都走同一份目录，不需要额外设置。
 
 ## 功能
 
@@ -132,7 +140,7 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 - 窗口高度不够时，工具栏自动排成两列
 - 导航器缩略图：300% 缩放起出现在画布角落，整体缩小显示文档并用方框标出当前视野，点击或拖动即可跳转（视图 › 导航器）
 - 缩小查看时清晰的高质量降采样，放大查看时显示像素网格
-- 导入 JPEG、PNG、HEIC、TIFF、WebP、SVG、PDF（每一页各自成一个图层，按 300 DPI 或适配画布）、动画 GIF（一个图层，其帧显示在画布下方的条带里，可播放、绘制、复制、删除与改时长）、相机 RAW（先经过一步原始图像处理）以及 Photoshop 的 PSD 与 PSB（8 位 RGB；不支持 CMYK）。每个 Photoshop 画板各自开一个标签页；图层组、蒙版、混合模式、填充矩形/椭圆和简单的横排文字保持可编辑；其他矢量与竖排文字转为像素。应用之前会先显示一份转换报告
+- 导入 JPEG、PNG、HEIC、TIFF、WebP、SVG、PDF（每一页各自成一个图层，按 300 DPI 或适配画布）、MOV 与 MP4 视频（作为视频图层，可直接在画布上播放或拖动播放头，项目只链接原始视频文件以控制体积）、动画 GIF（一个图层，其帧显示在画布下方的条带里，带与视频一致的拖尺与播放控件，可播放、绘制、复制、删除与改时长）、相机 RAW（先经过一步原始图像处理）以及 Photoshop 的 PSD 与 PSB（8 位 RGB；不支持 CMYK）。每个 Photoshop 画板各自开一个标签页；图层组、蒙版、混合模式、填充矩形/椭圆和简单的横排文字保持可编辑；其他矢量与竖排文字转为像素。应用之前会先显示一份转换报告
 - 大文档：内存预算随你的 Mac 容量调整；大到无法打开的 Photoshop 文件会把图层裁切到画布范围
 - 导出 PNG（⇧⌘E）与「导出为」（⇧⌥⌘S 或 ⇧⌥⌘W）：PNG、JPEG、按打印尺寸的单页 PDF，或在有 GIF 图层时导出动画 GIF，可缩放，带实时预览、JPEG 品质与目标体积，格式选择跨启动记住；「导出为」里的通道包会把图层打包进 PNG 的红绿蓝与 Alpha 通道，用于游戏贴图，而 RGB 分离的「拆分到图层」能把图层还原成那四个；在图层面板右键可把每个图层各自导出为裁到像素的 PNG；合并拷贝
 - 直接打开的图片再导出时保持原样：标签页用它的文件名，「导出为」与「存储」也从它的名字、目录与格式开始

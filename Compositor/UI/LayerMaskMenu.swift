@@ -53,8 +53,8 @@ struct ProofBadge: NSViewRepresentable {
 /// A pill at the foot of the canvas naming a way it's showing the document, with a button to leave it. Built in
 /// AppKit, as the canvas under it is, so its button gets its clicks.
 final class CanvasPillView: NSView {
-    var title = "" { didSet { heading.stringValue = title; invalidateIntrinsicContentSize() } }
-    var detail = "" { didSet { name.stringValue = detail; invalidateIntrinsicContentSize() } }
+    var title = "" { didSet { heading.stringValue = localizedString(title); invalidateIntrinsicContentSize() } }
+    var detail = "" { didSet { name.stringValue = localizedString(detail); invalidateIntrinsicContentSize() } }
     private let heading = NSTextField(labelWithString: "")
     private let name = NSTextField(labelWithString: "")
     private let stack: NSStackView
@@ -70,11 +70,11 @@ final class CanvasPillView: NSView {
         name.font = .systemFont(ofSize: 12)
         name.textColor = NSColor.white.withAlphaComponent(0.6)
         name.lineBreakMode = .byTruncatingTail
-        let button = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: closeLabel) ?? NSImage(),
+        let button = NSButton(image: NSImage(systemSymbolName: "xmark", accessibilityDescription: localizedString(closeLabel)) ?? NSImage(),
                               target: nil, action: nil)
         button.isBordered = false
         button.symbolConfiguration = .init(pointSize: 9, weight: .bold)
-        button.toolTip = closeHelp
+        button.toolTip = localizedString(closeHelp)
         stack = NSStackView(views: [icon, title, name, button])
         stack.spacing = 7
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 11, bottom: 0, right: 8)
