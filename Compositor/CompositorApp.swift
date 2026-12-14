@@ -43,6 +43,31 @@ struct CompositorApp: App {
                             }
                         }
                             .configuredKeyboardShortcut("z", modifiers: [.command, .shift])
+                    } else if session.filterEdit != nil {
+                        // A filter's panel has its own undo, of its settings, apart from the document's. A field being
+                        // typed in gives up its typing first, so it shows the settings undone.
+                        Button("Undo") {
+                            NSApp.keyWindow?.makeFirstResponder(nil)
+                            session.undoFilterChange()
+                        }
+                            .configuredKeyboardShortcut("z").disabled(!session.canUndoFilterChange)
+                        Button("Redo") {
+                            NSApp.keyWindow?.makeFirstResponder(nil)
+                            session.redoFilterChange()
+                        }
+                            .configuredKeyboardShortcut("z", modifiers: [.command, .shift]).disabled(!session.canRedoFilterChange)
+                    } else if session.hueSaturation != nil {
+                        // Hue/Saturation's panel undoes its own settings too.
+                        Button("Undo") {
+                            NSApp.keyWindow?.makeFirstResponder(nil)
+                            session.undoHueSaturationChange()
+                        }
+                            .configuredKeyboardShortcut("z").disabled(!session.canUndoHueSaturationChange)
+                        Button("Redo") {
+                            NSApp.keyWindow?.makeFirstResponder(nil)
+                            session.redoHueSaturationChange()
+                        }
+                            .configuredKeyboardShortcut("z", modifiers: [.command, .shift]).disabled(!session.canRedoHueSaturationChange)
                     } else {
                         // A Save or Open panel's name field undoes its own typing (see `isEditingText`). The action
                         // name is already in the interface language (see EditorSession.beginEdit), so the title is
@@ -222,6 +247,7 @@ struct CompositorApp: App {
                     // place in the app menu without the shortcut.
                     CommandGroup(replacing: .appVisibility) {
                         Button("Hide Compositor") { NSApp.hide(nil) }
+                            .assignableShortcut("Hide Compositor")
                         Button("Hide Others") { NSApp.hideOtherApplications(nil) }
                             .configuredKeyboardShortcut("h", modifiers: [.command, .option])
                         Button("Show All") { NSApp.unhideAllApplications(nil) }

@@ -721,6 +721,22 @@
         }
       }
     },
+    "Airbrush": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Airbrush"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "气刷"
+          }
+        }
+      }
+    },
     "Align": {
       "localizations": {
         "en": {
@@ -1149,6 +1165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "纵横比"
+          }
+        }
+      }
+    },
+    "At 100%, WebP is lossless: every pixel is kept, as in a PNG.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 100%, WebP is lossless: every pixel is kept, as in a PNG."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为 100% 时 WebP 是无损的：每个像素都保留，如同 PNG。"
           }
         }
       }
@@ -1821,6 +1853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "找回相机部分溢出的亮部细节"
+          }
+        }
+      }
+    },
+    "Brush": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brush"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画笔"
           }
         }
       }
@@ -11409,6 +11457,38 @@
         }
       }
     },
+    "Only 8-bit and 16-bit Photoshop files can be imported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only 8-bit and 16-bit Photoshop files can be imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能导入 8 位与 16 位的 Photoshop 文件。"
+          }
+        }
+      }
+    },
+    "Only RGB and CMYK Photoshop files can be imported.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only RGB and CMYK Photoshop files can be imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只能导入 RGB 与 CMYK 的 Photoshop 文件。"
+          }
+        }
+      }
+    },
     "Only print dimensions and resolution change. Pixels stay unchanged.": {
       "localizations": {
         "en": {
@@ -11681,6 +11761,22 @@
         }
       }
     },
+    "Other formats: WebP for the web, TIFF, PDF and GIF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other formats: WebP for the web, TIFF, PDF and GIF"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他格式：适合网页的 WebP、TIFF、PDF 与 GIF"
+          }
+        }
+      }
+    },
     "Outer Glow": {
       "localizations": {
         "en": {
@@ -11937,6 +12033,22 @@
         }
       }
     },
+    "Pen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钢笔"
+          }
+        }
+      }
+    },
     "Pen pressure sets the opacity: a light touch paints fainter, up to the brush’s Opacity": {
       "localizations": {
         "en": {
@@ -11965,6 +12077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "用笔压控制大小：轻触画出更细的线"
+          }
+        }
+      }
+    },
+    "Pencil": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pencil"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "铅笔"
           }
         }
       }
@@ -16177,6 +16305,22 @@
         }
       }
     },
+    "The Airbrush is soft, with Hardness to firm it up. The Pen lays smooth ink that tapers; the Pencil lays graphite that builds up on the paper’s grain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Airbrush is soft, with Hardness to firm it up. The Pen lays smooth ink that tapers; the Pencil lays graphite that builds up on the paper’s grain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "气刷柔和，可用「硬度」使其变实；钢笔落墨平滑并带笔锋；铅笔画出石墨，随纸纹堆积"
+          }
+        }
+      }
+    },
     "The Photoshop file could not be read. It may be damaged or incomplete.": {
       "localizations": {
         "en": {
@@ -17645,6 +17789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "减弱紫色色相范围内的紫色镶边。"
+          }
+        }
+      }
+    },
+    "WebP images can be up to 16,383 pixels on a side. Export a smaller size.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebP images can be up to 16,383 pixels on a side. Export a smaller size."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WebP 图像每边最大 16,383 像素。请导出更小的尺寸。"
           }
         }
       }

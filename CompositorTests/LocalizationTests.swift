@@ -114,7 +114,14 @@ struct LocalizationTests {
                     "Zoom in", "Zoom out", "width", "height", "Instagram Portrait", "YouTube Thumb", "Aquas",
                     "Oranges", "Purples", "Export As", "Canvas Size", "Image Size", "Trim", "Open Project",
                     "Save Project As", "Layer Mask", "CMYK Proof Colors", "Search Layers", "Search Fonts",
-                    "Stop viewing the mask", "Other formats: TIFF, PDF and GIF"] {
+                    "Stop viewing the mask", "Other formats: TIFF, PDF and GIF",
+                    // 1.9.x: the Pen/Pencil/Airbrush kinds, the Fill effect, WebP export and the wider PSD import.
+                    "Pen", "Pencil", "Airbrush", "Fill",
+                    "Other formats: WebP for the web, TIFF, PDF and GIF",
+                    "At 100%, WebP is lossless: every pixel is kept, as in a PNG.",
+                    "WebP images can be up to 16,383 pixels on a side. Export a smaller size.",
+                    "Only RGB and CMYK Photoshop files can be imported.",
+                    "Only 8-bit and 16-bit Photoshop files can be imported."] {
             #expect(localizedString(key) != key, "\(key) is still English")
         }
         #expect(localized("Align %@", localizedString("Left Edges")) != "Align Left Edges")
@@ -128,6 +135,8 @@ struct LocalizationTests {
         #expect(localized("Frame %@ of %@", 3, 12).contains("3") && localized("Frame %@ of %@", 3, 12).contains("12"))
         #expect(localized("In %@   Out %@", 10, 240).contains("240"))
         #expect(localized("Close %@", "Untitled").contains("Untitled"))
+        // Upstream's new menu-state check compares against this title, so the lookup has to be the same one.
+        #expect(localizedString("Add Mask") != "Add Mask")
         #expect(localized("Clipping mask based on %@. Option-click the bottom of its row to release.", "BG").contains("BG"))
         // The escaped percent has to survive as a percent, which is the bug this file exists to remember.
         let zoom = localized("Zoom in (⌘+), now %@. At 100%% each pixel of the export is one pixel of the screen", 100)

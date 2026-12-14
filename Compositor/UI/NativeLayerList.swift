@@ -295,7 +295,8 @@ struct NativeLayerList: NSViewRepresentable {
             case #selector(exportLayersAction):
                 return session.canStartProjectOperation && session.activeLayer != nil && session.exportsLayers != nil
             default:
-                if menuItem.submenu != nil && menuItem.title == "Add Mask" {
+                // The row menu titles go through the catalog, so this comparison has to use the same lookup.
+                if menuItem.submenu != nil && menuItem.title == localizedString("Add Mask") {
                     return session.canEditMask && session.activeLayer?.mask == nil
                 }
                 return true

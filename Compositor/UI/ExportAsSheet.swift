@@ -175,13 +175,16 @@ struct ExportAsSheet: View {
                             .frame(maxWidth: 420, alignment: .leading)
                     }
                 }
-                if format == .jpeg {
+                if format == .jpeg || format == .webp {
                     GridRow {
                         Text("Quality")
                         HStack {
                             AppSlider(value: $options.quality, in: 0...1, step: 0.01).frame(width: 300)
-                            Text("\(Int((options.quality * 100).rounded()))%").monospacedDigit().frame(width: 45, alignment: .trailing)
+                            // WebP at 100% is lossless: every pixel kept, as in a PNG.
+                            Text(format == .webp && options.quality >= 1 ? "Lossless" : "\(Int((options.quality * 100).rounded()))%")
+                                .monospacedDigit().frame(width: format == .webp ? 60 : 45, alignment: .trailing)
                         }
+                        .help(localizedString(format == .webp ? "At 100%, WebP is lossless: every pixel is kept, as in a PNG." : ""))
                     }
                 }
                 if format == .png, deepRaster != nil {
@@ -266,7 +269,7 @@ struct ExportAsSheet: View {
                 Button("Cancel") { DialogColorSwatch.closePicker(session); finish(nil) }.configuredNativeShortcut(.escape)
                 Button("Export…") {
                     DialogColorSwatch.closePicker(session)
-                    if format == .jpeg { UserDefaults.standard.set(options.quality, forKey: Self.qualityKey) }
+                    if format == .jpeg || format == .webp { UserDefaults.standard.set(options.quality, forKey: Self.qualityKey) }
                     if format == .channelPack, let snapshot { Self.channelChoices[snapshot.manifest.documentID] = channels }
                     if let result { finish((result.data, result.settings.format)) }
                 }
@@ -329,6 +332,7 @@ struct ExportAsSheet: View {
                 case .jpeg:
                     let encoded = try await ImageExporter.shared.jpeg(sized, options: requested.options, cmyk: requested.cmyk)
                     (data, preview) = (encoded.data, encoded.preview)
+                case .webp: (data, preview) = try await ImageExporter.shared.webp(sized, quality: requested.options.quality)
                 case .tiff:
                     let matte = CGColor(srgbRed: requested.options.red, green: requested.options.green, blue: requested.options.blue, alpha: 1)
                     (data, preview) = try await ImageExporter.shared.tiffData(sized, cmyk: requested.cmyk, matte: matte)
@@ -427,7 +431,7 @@ struct ExportAsSheet: View {
             Text(verbatim: chosen ? localizedString(format.rawValue) : localizedString("More"))
         }
         .menuStyle(.button).fixedSize()
-        .help(localizedString("Other formats: TIFF, PDF and GIF")
+        .help(localizedString("Other formats: WebP for the web, TIFF, PDF and GIF")
             + localizedString(others.contains(.exr) ? ", EXR to keep light brighter than white" : "")
             + localizedString(", Channel Pack for game textures, and PSD to keep the layers for Photoshop"))
         if chosen { menu.buttonStyle(.borderedProminent) } else { menu.buttonStyle(.bordered) }
@@ -451,6 +455,7 @@ struct ExportAsSheet: View {
     private func sizeField(_ value: Int, set: @escaping (Int) -> Void) -> some View {
         TextField("", value: Binding(get: { value }, set: set), format: .number.grouping(.never))
             .frame(width: 64).multilineTextAlignment(.trailing)
+            .arrowSteps(value: { Double(value) }, change: { set(max(1, Int($0.rounded()))) })
     }
     /// Both sides follow one, keeping the canvas's proportions, within the export limits.
     private func setWidth(_ value: Int) { setScale(Double(value) / Double(raster.image.width)) }
