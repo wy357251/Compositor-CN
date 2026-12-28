@@ -55,7 +55,10 @@ struct CommandPaletteTests {
     /// (SwiftUI takes their action away), and running one runs its SwiftUI action.
     @Test func realMenuBarRunsItsCommands() async throws {
         let bar = try #require(NSApp.mainMenu)
-        func entries() -> [CommandPaletteEntry] { CommandPaletteMenu.entries(in: bar, skipping: CommandPaletteController.skippedTitles(in: bar)) }
+        let session = EditorSession()
+        func entries() -> [CommandPaletteEntry] {
+            CommandPaletteMenu.entries(in: bar, skipping: CommandPaletteController.skippedTitles(in: bar), for: session, filters: .shared)
+        }
         // The View menu is AppKit's own, so its title comes from the system rather than our catalog and can't be
         // assumed. "Pixel Grid" is ours and does follow the interface language, so the menu is found by holding it.
         let gridTitle = localizedString("Pixel Grid (800% and above)")

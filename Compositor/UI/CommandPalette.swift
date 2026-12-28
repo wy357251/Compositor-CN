@@ -104,9 +104,37 @@ enum CommandPaletteSearch {
 enum CommandPaletteMenu {
     /// `skipping` holds titles left out: top-level menus (Window, Help) and single items (the palette's own).
     /// The app menu, the first in the bar, is always left out.
-    static func entries(in menu: NSMenu, skipping: Set<String>) -> [CommandPaletteEntry] {
+    static func entries(in menu: NSMenu, skipping: Set<String>, for session: EditorSession,
+                        filters: FilterMenuSettings) -> [CommandPaletteEntry] {
         var seen: [String: Int] = [:]
-        return collect(menu, root: menu, path: [], skipping: skipping, seen: &seen)
+        var result = collect(menu, root: menu, path: [], skipping: skipping, seen: &seen)
+        // Hidden filters have no menu item to dispatch to. Keep both ways of running them in search, under the path
+        // and name they had while visible: the menu bar's titles are the catalog's, so these are built the same way.
+        let hidden = filters.hidden
+        guard !hidden.isEmpty else { return result }
+        let filterRoot = localizedString("Filter")
+        if !skipping.contains(filterRoot) {
+            for kind in FilterMenuSettings.layerFilters + FilterMenuSettings.otherFilters where hidden.contains(kind) {
+                let name = localizedString(kind.rawValue)
+                let title = "\(filterRoot) › \(name)…"
+                guard seen[title] == nil, !skipping.contains(name + "…") else { continue }
+                result.append(CommandPaletteEntry(id: title, shortcut: nil, isEnabled: session.canBeginFilter(kind)) {
+                    [weak session] in session?.beginFilter(kind)
+                })
+            }
+        }
+        let layerRoot = localizedString("Layer"), adjustmentRoot = localizedString("New Adjustment Layer")
+        if !skipping.contains(layerRoot), !skipping.contains(adjustmentRoot) {
+            for kind in AdjustmentKind.filters {
+                guard let filter = kind.filterKind, hidden.contains(filter) else { continue }
+                let title = "\(layerRoot) › \(adjustmentRoot) › \(kind.displayName)…"
+                guard seen[title] == nil, !skipping.contains(kind.displayName + "…") else { continue }
+                result.append(CommandPaletteEntry(id: title, shortcut: nil, isEnabled: session.canEditLayers) {
+                    [weak session] in session?.addAdjustment(kind)
+                })
+            }
+        }
+        return result
     }
 
     private static func collect(_ menu: NSMenu, root: NSMenu, path: [String], skipping: Set<String>,

@@ -16,7 +16,7 @@ struct CameraRawDrag {
 }
 
 /// Parametric regions and point curves. Amounts are −100…100. Curve points use 0…1 on both axes.
-nonisolated struct CameraRawCurveSettings: Equatable, Sendable {
+nonisolated struct CameraRawCurveSettings: Codable, Equatable, Sendable {
     var shadows: Double = 0
     var darks: Double = 0
     var lights: Double = 0
@@ -155,7 +155,7 @@ nonisolated struct CameraRawCurveSettings: Equatable, Sendable {
 }
 
 /// Eight color families, each with hue, saturation, and luminance shifts of −100…100.
-nonisolated struct CameraRawMixerSettings: Equatable, Sendable {
+nonisolated struct CameraRawMixerSettings: Codable, Equatable, Sendable {
     static let names = ["Reds", "Oranges", "Yellows", "Greens", "Aquas", "Blues", "Purples", "Magentas"]
     static let centers = [0.0, 30.0, 60.0, 120.0, 180.0, 240.0, 270.0, 300.0]
     var hue = Array(repeating: 0.0, count: 8)
@@ -200,7 +200,7 @@ nonisolated struct CameraRawMixerSettings: Equatable, Sendable {
 }
 
 /// One picked color and how far its adjustment reaches.
-nonisolated struct CameraRawPointColor: Equatable, Sendable {
+nonisolated struct CameraRawPointColor: Codable, Equatable, Sendable {
     var hue: Double = 0
     var saturation: Double = 0
     var luminance: Double = 0
@@ -228,7 +228,7 @@ nonisolated struct CameraRawPointColor: Equatable, Sendable {
 }
 
 /// Four color wheels plus how the three tonal wheels overlap and which end they favor.
-nonisolated struct CameraRawGradingSettings: Equatable, Sendable {
+nonisolated struct CameraRawGradingSettings: Codable, Equatable, Sendable {
     var shadows = CameraRawGradeWheel()
     var midtones = CameraRawGradeWheel()
     var highlights = CameraRawGradeWheel()
@@ -257,7 +257,7 @@ nonisolated struct CameraRawGradingSettings: Equatable, Sendable {
     }
 }
 
-nonisolated struct CameraRawGradeWheel: Equatable, Sendable {
+nonisolated struct CameraRawGradeWheel: Codable, Equatable, Sendable {
     var hue: Double = 0
     var saturation: Double = 0
     var luminance: Double = 0
@@ -287,7 +287,8 @@ nonisolated extension CameraRawSettings {
     }
 
     /// Runs Curve, then Color Mixer, then Color Grading. `visualize` dims pixels outside that point color.
-    func applyCurveColor(_ pixels: UnsafeMutablePointer<UInt8>, width: Int, height: Int, stride: Int, visualize: Int) {
+    func applyCurveColor(_ pixels: UnsafeMutablePointer<UInt8>, width: Int, height: Int, stride: Int, visualize: Int,
+                         sixteenBit: Bool = false) {
         let curve = curve.normalized
         let mixer = mixer.normalized
         let grading = grading.normalized
@@ -310,7 +311,8 @@ nonisolated extension CameraRawSettings {
                         mixerFloats.withUnsafeBufferPointer { mixerP in
                             pointFloats.withUnsafeBufferPointer { pointP in
                                 grade.withUnsafeBufferPointer { gradeP in
-                                    adjust_camera_raw_curve_color(pixels, width, height, stride,
+                                    (sixteenBit ? adjust_camera_raw_curve_color_16 : adjust_camera_raw_curve_color)(
+                                                                  pixels, width, height, stride,
                                                                   toneP.baseAddress, redP.baseAddress, greenP.baseAddress, blueP.baseAddress,
                                                                   curve.refineSaturation / 100, mixerP.baseAddress,
                                                                   Int32(mixer.points.count), pointP.baseAddress,

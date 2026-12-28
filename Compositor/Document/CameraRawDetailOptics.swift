@@ -1,7 +1,7 @@
 import AppKit
 
 /// Sharpening and manual noise reduction. Amount is 0…150; the rest use Camera Raw's usual 0…100 ranges.
-nonisolated struct CameraRawDetailSettings: Equatable, Sendable {
+nonisolated struct CameraRawDetailSettings: Codable, Equatable, Sendable {
     var sharpenAmount: Double = 0
     var sharpenRadius: Double = 10
     var sharpenDetail: Double = 25
@@ -40,7 +40,7 @@ nonisolated struct CameraRawDetailSettings: Equatable, Sendable {
 
 /// Lens profile toggles, manual distortion, defringe, and lens-vignetting correction. Profile metadata is not
 /// available on a rendered layer, so the profile sliders only scale generic correction strength.
-nonisolated struct CameraRawOpticsSettings: Equatable, Sendable {
+nonisolated struct CameraRawOpticsSettings: Codable, Equatable, Sendable {
     var removeChromaticAberration = false
     var enableLensProfile = false
     var profileDistortion: Double = 100
@@ -97,7 +97,7 @@ nonisolated struct CameraRawOpticsSettings: Equatable, Sendable {
 
 nonisolated extension CameraRawSettings {
     func applyDetailOptics(pixels: UnsafeMutablePointer<UInt8>, width: Int, height: Int, stride: Int, scale: Double,
-                           profileStrength: Double, sharpenMask: Bool) {
+                           profileStrength: Double, sharpenMask: Bool, sixteenBit: Bool = false) {
         let detail = detail.normalized
         let optics = optics.normalized
         if sharpenMask {
@@ -106,7 +106,8 @@ nonisolated extension CameraRawSettings {
             return
         }
         if optics.adjusts {
-            adjust_camera_raw_optics(pixels, width, height, stride,
+            (sixteenBit ? adjust_camera_raw_optics_16 : adjust_camera_raw_optics)(
+                                     pixels, width, height, stride,
                                      optics.removeChromaticAberration ? 1 : 0,
                                      optics.enableLensProfile ? 1 : 0,
                                      optics.profileDistortion, optics.profileVignetting,
@@ -118,7 +119,8 @@ nonisolated extension CameraRawSettings {
         }
         if detail.adjusts {
             _ = MetalNonlocalMeans.installed
-            adjust_camera_raw_detail(pixels, width, height, stride,
+            (sixteenBit ? adjust_camera_raw_detail_16 : adjust_camera_raw_detail)(
+                                     pixels, width, height, stride,
                                      detail.sharpenAmount, detail.sharpenRadius, detail.sharpenDetail, detail.sharpenMasking,
                                      detail.noiseLuminance, detail.noiseLuminanceDetail, detail.noiseLuminanceContrast,
                                      detail.noiseColor, detail.noiseColorDetail, detail.noiseColorSmoothness, scale)

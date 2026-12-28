@@ -16,8 +16,6 @@ struct ContentView: View {
     @State private var filterPanel = FloatingPanelController(name: "filterPanel", sharing: "editPanel")
     @State private var effectsPanel = FloatingPanelController(name: "effectsPanel", sharing: "editPanel")
     @State private var isDropTargeted = false
-    /// The window's width, so the tab strip can use the toolbar's free space.
-    @State private var windowWidth: CGFloat = 1180
     /// A layer dragged from this canvas's own tab has nowhere to go, so the canvas doesn't light up for it.
     private var acceptsDrop: Bool {
         guard let workspace = applicationDelegate?.workspace else { return true }
@@ -27,7 +25,7 @@ struct ContentView: View {
     @ViewBuilder private var toolHeaders: some View {
         Group {
             if session.tool == .move {
-                TransformInspector(session: session).id(session.activeLayerID)
+                TransformInspector(session: session)
                 Divider()
             }
             if session.tool.isBrushTool {
@@ -86,7 +84,7 @@ struct ContentView: View {
                     Divider()
                 }
                 VStack(spacing: 0) {
-                    if session.showsRulers, session.document != nil, !session.canvasOnly {
+                    if session.showsRulers, session.hasDocument, !session.canvasOnly {
                         HStack(spacing: 0) {
                             CanvasRulerCorner()
                             CanvasRulerView(session: session, axis: .horizontal)
@@ -94,14 +92,14 @@ struct ContentView: View {
                         }
                     }
                     HStack(spacing: 0) {
-                        if session.showsRulers, session.document != nil, !session.canvasOnly {
+                        if session.showsRulers, session.hasDocument, !session.canvasOnly {
                             CanvasRulerView(session: session, axis: .vertical)
                                 .frame(width: CanvasRuler.thickness)
                         }
                         ZStack {
                             EditorCanvas(session: session)
-                            if session.document == nil { welcome }
-                            if session.maskAloneLayer != nil || ((session.proofsColors || session.showsGamutWarning) && session.document != nil) {
+                            if !session.hasDocument { welcome }
+                            if session.maskAloneLayer != nil || ((session.proofsColors || session.showsGamutWarning) && session.hasDocument) {
                                 // At the foot of the canvas, clear of the transform box's rotation handle.
                                 VStack(spacing: 8) {
                                     if session.proofsColors { ProofBadge(session: session).fixedSize() }
@@ -111,43 +109,11 @@ struct ContentView: View {
                                 .padding(.bottom, 14)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                             }
-                            if showsNavigator, !session.canvasOnly, session.viewport.zoom >= NavigatorMinimap.zoomShown {
-                                NavigatorMinimap(session: session)
-                                    .padding(12)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                            }
+                            if showsNavigator, !session.canvasOnly { NavigatorCorner(session: session) }
                         }
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("editor")) } action: { canvasFrame = $0 }
                     }
-                    if !session.canvasOnly, let layer = session.activeLayer, let movie = layer.movie {
-                        Divider()
-                        MovieTimeline(session: session, layer: layer, link: movie).id(layer.id)
-                    }
-                    if !session.canvasOnly,
-                       let gifLayerID = session.gifTimelineLayerID,
-                       session.activeLayerID == gifLayerID,
-                       session.document?.layers.contains(where: { $0.id == gifLayerID }) == true,
-                       !session.gifTimelineFrames.isEmpty {
-                        Divider()
-                        GIFTimeline(frames: session.gifTimelineFrames,
-                                    selectedFrameIndex: session.gifTimelineSelectedFrameIndex,
-                                    isPlaying: session.gifTimelineIsPlaying,
-                                    canPlay: session.gifTimelineCanPlay,
-                                    timing: session.gifTimelineTiming,
-                                    canEditFrames: session.gifTimelineCanEditFrames,
-                                    canEditTiming: session.gifTimelineCanEditTiming,
-                                    onSelectFrame: { index in
-                                        guard session.activeLayerID == gifLayerID else { return }
-                                        await session.selectGIFTimelineFrame(index)
-                                    },
-                                    onTogglePlayback: { session.toggleGIFPlayback(for: gifLayerID) },
-                                    onStopPlayback: { session.stopGIFPlayback(for: gifLayerID) },
-                                    onChangeTiming: { session.setGIFFrameTiming($0, for: gifLayerID) },
-                                    onDuplicateFrame: { await session.duplicateGIFFrame(at: $0, for: gifLayerID) },
-                                    onDeleteFrame: { await session.deleteGIFFrames(at: [$0], for: gifLayerID) })
-                            .id(gifLayerID)
-                            .releasesFocusOnCommit(session)
-                    }
+                    if !session.canvasOnly { EditorTimelines(session: session) }
                 }
                 if !session.canvasOnly {
                     PanelResizeEdge(width: $layersPanelWidth, range: LayersPanel.widths)
@@ -159,8 +125,7 @@ struct ContentView: View {
             if !session.canvasOnly {
                 Divider()
                 // Keeps its own height however short the window gets; the tools scroll instead.
-                statusBar.fixedSize(horizontal: false, vertical: true)
-                    .modifier(WidthReader(width: $windowWidth))
+                EditorStatusBar(session: session).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -179,18 +144,12 @@ struct ContentView: View {
         .onDrop(of: [UTType.fileURL.identifier, UTType.image.identifier, ProjectWorkspace.layerType],
                 delegate: EditorDropDelegate(session: session, targeted: $isDropTargeted) { providers, location in
             guard session.levels == nil, !session.isProjectBusy, !session.showsNewDocument, !session.showsImporter, session.renamingLayerID == nil else { return false }
-            let point: CGPoint?
-            if let document = session.document, canvasFrame.contains(location) {
-                point = session.viewport.documentPoint(
-                    from: CGPoint(x: location.x - canvasFrame.minX, y: location.y - canvasFrame.minY),
-                    documentSize: document.size)
-            } else { point = nil }
             if let workspace = applicationDelegate?.workspace {
                 let destination = workspace.current.id
                 guard workspace.canSwitch, workspace.canReceiveDrag(into: destination) else { return false }
-                Task { await workspace.receiveProviders(providers, into: destination, at: point) }
+                Task { await workspace.receiveProviders(providers, into: destination) }
             } else {
-                Task { await ImageFileDrop.importProviders(providers, into: session, at: point) }
+                Task { await ImageFileDrop.importProviders(providers, into: session, at: nil) }
             }
             return true
         })
@@ -224,10 +183,12 @@ struct ContentView: View {
             if let workspace = applicationDelegate?.workspace {
                 ToolbarItem(placement: .navigation) {
                     ProjectTabStrip(workspace: workspace)
-                        // As wide as the toolbar allows: the window less the traffic lights and New button before it
-                        // and the zoom controls after it. Bounded, so adding tabs never pushes those aside; the
-                        // strip scrolls instead.
-                        .frame(width: max(200, windowWidth - 352), height: 34, alignment: .center)
+                        // The toolbar gives it the room left between the New button and the zoom controls, in the
+                        // same pass as it places those, so nothing shifts as the window is resized. A width worked
+                        // out here from the window's arrived a pass late, and left the tabs over the window buttons.
+                        .frame(minWidth: 200, maxWidth: .infinity, alignment: .leading)
+                        .frame(height: 34)
+                        .background(ToolbarItemStretch())
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -252,7 +213,7 @@ struct ContentView: View {
                     .help("Zoom out (⌘−)").accessibilityLabel("Zoom out")
                 }
                 .buttonStyle(EditorToolbarPillStyle())
-                .disabled(session.document == nil)
+                .disabled(!session.hasDocument)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -287,14 +248,7 @@ struct ContentView: View {
                 effectsPanel.show(title: selection.kind.rawValue, content: EffectsSheet(session: session, kind: selection.kind))
             } else { effectsPanel.close() }
         }
-        .onChange(of: session.document?.layers) { _, layers in
-            if let editing = session.effectsEditing,
-               layers?.first(where: { $0.id == editing.layerID })?.effects?.contains(editing.kind) != true {
-                if let picker = session.colorPicker, case .effect = picker.target { session.closeColorPicker(commit: false) }
-                session.effectsEditing = nil
-                session.effectsEditingOriginal = nil
-            }
-        }
+        .background { EffectsEditingWatcher(session: session) }
         .onChange(of: session.selectionAmountOperation) { _, operation in
             if let operation {
                 selectionAmountPanel.onClose = { session.selectionAmountOperation = nil }
@@ -312,8 +266,8 @@ struct ContentView: View {
                                  placement: placement)
             }
         }
-        .onChange(of: session.document == nil) { _, empty in
-            if !empty { session.canvasFocusRequest += 1 }
+        .onChange(of: session.hasDocument) { _, open in
+            if open { session.canvasFocusRequest += 1 }
         }
         // A folder brings in the images directly inside it.
         .fileImporter(isPresented: $session.showsImporter,
@@ -344,7 +298,79 @@ struct ContentView: View {
         NewCanvasSheet(session: session,
             onOpen: { Task { await applicationDelegate?.projects.open() } })
     }
-    private var statusBar: some View {
+}
+
+/// Closes the effects panel once the layer or effect it edits is gone. Only looks at the layers while one is being edited.
+private struct EffectsEditingWatcher: View {
+    let session: EditorSession
+    var body: some View {
+        if session.effectsEditing != nil {
+            Color.clear
+                .onChange(of: session.document?.layers) { _, layers in
+                    if let editing = session.effectsEditing,
+                       layers?.first(where: { $0.id == editing.layerID })?.effects?.contains(editing.kind) != true {
+                        if let picker = session.colorPicker, case .effect = picker.target { session.closeColorPicker(commit: false) }
+                        session.effectsEditing = nil
+                        session.effectsEditingOriginal = nil
+                    }
+                }
+        }
+    }
+}
+
+/// The movie or GIF timeline of the layer selected. Apart, so an edit to a layer updates only this and not the window.
+private struct EditorTimelines: View {
+    let session: EditorSession
+    var body: some View {
+        if let layer = session.activeLayer, let movie = layer.movie {
+            Divider()
+            MovieTimeline(session: session, layer: layer, link: movie).id(layer.id)
+        }
+        if let gifLayerID = session.gifTimelineLayerID,
+           session.activeLayerID == gifLayerID,
+           session.document?.layers.contains(where: { $0.id == gifLayerID }) == true,
+           !session.gifTimelineFrames.isEmpty {
+            Divider()
+            GIFTimeline(frames: session.gifTimelineFrames,
+                        selectedFrameIndex: session.gifTimelineSelectedFrameIndex,
+                        isPlaying: session.gifTimelineIsPlaying,
+                        canPlay: session.gifTimelineCanPlay,
+                        timing: session.gifTimelineTiming,
+                        canEditFrames: session.gifTimelineCanEditFrames,
+                        canEditTiming: session.gifTimelineCanEditTiming,
+                        onSelectFrame: { index in
+                            guard session.activeLayerID == gifLayerID else { return }
+                            await session.selectGIFTimelineFrame(index)
+                        },
+                        onTogglePlayback: { session.toggleGIFPlayback(for: gifLayerID) },
+                        onStopPlayback: { session.stopGIFPlayback(for: gifLayerID) },
+                        onChangeTiming: { session.setGIFFrameTiming($0, for: gifLayerID) },
+                        onDuplicateFrame: { await session.duplicateGIFFrame(at: $0, for: gifLayerID) },
+                        onDeleteFrame: { await session.deleteGIFFrames(at: [$0], for: gifLayerID) })
+                .id(gifLayerID)
+                .releasesFocusOnCommit(session)
+        }
+    }
+}
+
+/// The navigator, once the canvas is zoomed in far enough: apart, as the status bar is, so only it follows the zoom.
+private struct NavigatorCorner: View {
+    let session: EditorSession
+    var body: some View {
+        if session.viewport.zoom >= NavigatorMinimap.zoomShown {
+            NavigatorMinimap(session: session)
+                .padding(12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+    }
+}
+
+/// The bar under the canvas. A view of its own: the zoom and the sizes it shows change with every step of a gesture, and
+/// only it should be updated for them, not the whole window.
+private struct EditorStatusBar: View {
+    let session: EditorSession
+
+    var body: some View {
         HStack(spacing: 16) {
             if let document = session.document {
                 Text(session.viewport.zoom, format: .percent.precision(.fractionLength(0...1)))
@@ -366,7 +392,7 @@ struct ContentView: View {
                 ProgressView().controlSize(.mini)
                 Text("Importing images…")
             } else {
-                Text(session.tool == .marquee ? (session.marqueeKind == .ellipse ? "Drag an ellipse · Shift add · Option subtract · Shift again mid-drag circle · Drag inside to move · Delete clears · ⌘D deselect" : "Drag a rectangle · Shift add · Option subtract · Shift again mid-drag square · Drag inside to move · ⌘-drag moves pixels · Delete clears · ⌘D deselect") : session.tool == .wand ? (session.wandMode == .object ? "Click an object to select its outline · Tab for Wand · Shift add · Option subtract · Drag inside to move · ⌘-drag moves pixels · Delete clears · ⌘D deselect" : "Click to select similar colors · Tab for Object · Shift add · Option subtract · Drag inside to move · ⌘-drag moves pixels · Delete clears · ⌘D deselect") : session.tool == .lasso ? (session.lassoKind == .freehand ? "Drag to select · Drag inside to move · Shift add · Option subtract · Delete clears · ⌥⌫/⌘⌫ fill · ⌘D deselect" : "Click corners · Click start, double-click or Enter to close · Delete removes corner · Escape cancel") : session.tool == .brush ? (session.brushMode == .erase ? "Drag to erase" : "Drag to paint") + " · [ ] size · Shift-[ ] hardness · 1–0 opacity · Escape cancel · Space to pan" : session.tool == .blur ? (session.blurMode == .blur ? "Drag to soften" : session.blurMode == .smudge ? "Drag to smudge" : "Drag to push pixels") + " · [ ] size · Shift-[ ] hardness · 1–0 strength · Space to pan" : session.tool == .cloneStamp ? "Option-click to set the source · Drag to clone · [ ] size · Shift-[ ] hardness · 1–0 opacity · Space to pan" : session.tool == .spotHealing ? "Drag over blemishes to heal · [ ] size · Shift-[ ] hardness · Escape cancel · Space to pan" : session.tool == .type ? "Drag a text box · Click text to edit · Drag box handles to resize · ⌘Return finish · Escape cancel" : session.tool == .shape ? "Drag to draw a shape on a new layer · Shift \(session.shapeKind == .line ? "45°" : session.shapeKind == .rectangle ? "square" : "circle") · Option from center · Shift-U or Tab for the next shape · Escape cancel · Space to pan" : session.tool == .gradient ? "Drag to draw · Drag ends to adjust · Shift 45° · 1–0 opacity · Enter apply · Escape cancel" : session.tool == .crop ? "Drag to crop · Enter apply · Escape cancel · Space to pan" : session.tool == .move ? "Drag to move · Handles to resize · Circle to rotate · 1–0 layer opacity · Space to pan" : session.tool == .hand ? "Drag to pan · Pinch to zoom" : session.tool == .idle ? "No tool selected · Press a tool's key to pick one · Space to pan" : "Click to zoom in · Option-click to zoom out · Drag right or left to zoom smoothly · Space to pan")
+                Text(session.tool == .marquee ? (session.marqueeKind == .ellipse ? "Drag an ellipse · Shift add · Option subtract · Shift again mid-drag circle · Drag inside to move · Delete clears · ⌘D deselect" : "Drag a rectangle · Shift add · Option subtract · Shift again mid-drag square · Drag inside to move · ⌘-drag moves pixels · Delete clears · ⌘D deselect") : session.tool == .wand ? (session.wandMode == .object ? "Click an object to select its outline · Tab for Wand · Shift add · Option subtract · Drag inside to move · ⌘-drag moves pixels · Delete clears · ⌘D deselect" : "Click to select similar colors · Tab for Object · Shift add · Option subtract · Drag inside to move · ⌘-drag moves pixels · Delete clears · ⌘D deselect") : session.tool == .lasso ? (session.lassoKind == .freehand ? "Drag to select · Drag inside to move · Shift add · Option subtract · Delete clears · ⌥⌫/⌘⌫ fill · ⌘D deselect" : "Click corners · Click start, double-click or Enter to close · Delete removes corner · Escape cancel") : session.tool == .brush ? (session.brushMode == .erase ? "Drag to erase" : "Drag to paint") + " · [ ] size · Shift-[ ] hardness · 1–0 opacity · Escape cancel · Space to pan" : session.tool == .blur ? (session.blurMode == .blur ? "Drag to soften" : session.blurMode == .smudge ? "Drag to smudge" : "Drag to push pixels") + " · [ ] size · Shift-[ ] hardness · 1–0 strength · Space to pan" : session.tool == .cloneStamp ? "Option-click to set the source · Drag to clone · [ ] size · Shift-[ ] hardness · 1–0 opacity · Space to pan" : session.tool == .spotHealing ? "Drag over blemishes to heal · [ ] size · Shift-[ ] hardness · Escape cancel · Space to pan" : session.tool == .type ? "Drag a text box · Click text to edit · Drag box handles to resize · ⌘Return finish · Escape cancel" : session.tool == .shape ? "Drag to draw a shape on a new layer · Shift \(session.shapeKind == .line ? "45°" : session.shapeKind == .rectangle ? "square" : "circle") · Option from center · Shift-U or Tab for the next shape · Escape cancel · Space to pan" : session.tool == .gradient ? "Drag to draw · Drag ends to adjust · Shift 45° · 1–0 opacity · Enter apply · Escape cancel" : session.tool == .crop ? (session.cropPerspective ? "Drag each corner onto the edge of something square · Drag inside to move · Enter apply · Escape cancel" : "Drag to crop · Enter apply · Escape cancel · Space to pan") : session.tool == .move ? "Drag to move · Handles to resize · Circle to rotate · 1–0 layer opacity · Space to pan" : session.tool == .hand ? "Drag to pan · Pinch to zoom" : session.tool == .idle ? "No tool selected · Press a tool's key to pick one · Space to pan" : "Click to zoom in · Option-click to zoom out · Drag right or left to zoom smoothly · Space to pan")
             }
         }
         .font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
@@ -494,14 +520,6 @@ extension View {
                 active ? stepper.listen(step: step) : stepper.stopListening()
             }
             .onDisappear { stepper.stopListening() }
-    }
-}
-
-/// Reports the width it is laid out at. Kept out of the editor's body, whose type-checking is already near its limit.
-private struct WidthReader: ViewModifier {
-    @Binding var width: CGFloat
-    func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 

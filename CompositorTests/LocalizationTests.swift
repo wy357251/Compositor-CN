@@ -121,7 +121,12 @@ struct LocalizationTests {
                     "At 100%, WebP is lossless: every pixel is kept, as in a PNG.",
                     "WebP images can be up to 16,383 pixels on a side. Export a smaller size.",
                     "Only RGB and CMYK Photoshop files can be imported.",
-                    "Only 8-bit and 16-bit Photoshop files can be imported."] {
+                    "Only 8-bit and 16-bit Photoshop files can be imported.",
+                    // 2.x: Warp, Retro Print, Pixelate, perspective crop, Camera Raw presets, movie export, filters page.
+                    "Warp", "Reset Warp", "Undo Last", "Distress", "Ink", "Dot Size", "Color Separation",
+                    "Exclude Areas…", "Clear Exclusions", "Presets", "No presets yet", "Rename", "Delete",
+                    "Filters", "Shortcuts", "None", "Medium", "High", "Low",
+                    "Save these settings as a preset", "New preset name", "Hidden filters are still available in Search Commands."] {
             #expect(localizedString(key) != key, "\(key) is still English")
         }
         #expect(localized("Align %@", localizedString("Left Edges")) != "Align Left Edges")
@@ -137,6 +142,12 @@ struct LocalizationTests {
         #expect(localized("Close %@", "Untitled").contains("Untitled"))
         // Upstream's new menu-state check compares against this title, so the lookup has to be the same one.
         #expect(localizedString("Add Mask") != "Add Mask")
+        // 2.x composed strings: the warp hint, preset row labels, the movie-size estimate and the filters note.
+        #expect(localized("Delete “%@”?", "Look 1").contains("Look 1"))
+        #expect(localized("Rename %@", "Look 1").contains("Look 1"))
+        #expect(localized("Show %@ in menus", localizedString("Gaussian Blur")).contains(localizedString("Gaussian Blur")))
+        #expect(localized("About %@", "12 MB").contains("12 MB"))
+        #expect(localized("Hidden filters are still available in Search Commands (%@).", "⌘F").contains("⌘F"))
         #expect(localized("Clipping mask based on %@. Option-click the bottom of its row to release.", "BG").contains("BG"))
         // The escaped percent has to survive as a percent, which is the bug this file exists to remember.
         let zoom = localized("Zoom in (⌘+), now %@. At 100%% each pixel of the export is one pixel of the screen", 100)
