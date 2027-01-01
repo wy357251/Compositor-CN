@@ -4,6 +4,21 @@ import Testing
 
 @MainActor
 struct LayerAppearanceTests {
+    /// The pop-up shows the mode names in the interface language, so a mode has to come from the item itself.
+    @Test func blendMenuResolvesItsModesFromTheItemsNotTheirTitles() throws {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        BlendModePicker.populate(button)
+        let items = button.itemArray.filter { $0.representedObject != nil }
+        #expect(items.count == LayerBlendMode.groups.flatMap { $0 }.count)
+        #expect(Set(items.compactMap(BlendModePicker.mode(of:))) == Set(LayerBlendMode.groups.flatMap { $0 }))
+        for mode in LayerBlendMode.groups.flatMap({ $0 }) {
+            let shown = try #require(items.first { $0.title == localizedString(mode.rawValue) }, "\(mode.rawValue) has no item")
+            #expect(BlendModePicker.mode(of: shown) == mode)
+            BlendModePicker.select(button, mode: mode)
+            #expect(BlendModePicker.mode(of: button.selectedItem) == mode, "selecting \(mode.rawValue) missed")
+        }
+    }
+
     @Test func hoverPreviewIsTemporaryAndNeverChangesSavedState() throws {
         let session = EditorSession()
         session.createDocument(width: 4, height: 4)

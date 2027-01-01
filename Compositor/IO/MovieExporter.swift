@@ -121,8 +121,8 @@ nonisolated enum MovieExportError: LocalizedError {
     case missing(String), tooLarge
     var errorDescription: String? {
         switch self {
-        case .tooLarge: "MOV export supports up to 8,192 pixels per side. Export a smaller size."
-        case .missing(let name): "The movie for “\(name)” can’t be found. Right-click its timeline to relink it, then export again."
+        case .tooLarge: localizedString("MOV export supports up to 8,192 pixels per side. Export a smaller size.")
+        case .missing(let name): localized("The movie for “%@” can’t be found. Right-click its timeline to relink it, then export again.", name)
         }
     }
 }

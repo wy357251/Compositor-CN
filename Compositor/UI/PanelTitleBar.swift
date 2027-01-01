@@ -75,7 +75,7 @@ private struct PanelTitle: ViewModifier {
     // behind it was covered.
     func body(content: Content) -> some View {
         content.overlay(alignment: .top) {
-            Text(title)
+            Text(verbatim: localizedString(title))
                 .font(.system(size: NSFont.systemFontSize, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.tail)

@@ -188,7 +188,7 @@ final class ProjectWorkspace {
 
     /// Capture the destination before asynchronous provider loading. Dock/new-tab
     /// drops create one project per image; existing-tab drops add image layers.
-    func receive(_ urls: [URL], into destination: UUID? = nil, at point: CGPoint? = nil) async {
+    func receive(_ urls: [URL], into destination: UUID? = nil, at point: CGPoint? = nil, allowDirectSave: Bool = true) async {
         let files = urls.map { ($0, $0.startAccessingSecurityScopedResource()) }
         defer { for (url, scoped) in files where scoped { url.stopAccessingSecurityScopedResource() } }
         while !canSwitch {
@@ -204,7 +204,7 @@ final class ProjectWorkspace {
                 tab = existing
             } else { tab = addTab() }
             selectedID = tab.id
-            await tab.session.importImages([url], at: point)
+            await tab.session.importImages([url], at: point, allowDirectSave: allowDirectSave && (destination == nil || urls.count == 1))
             // A document begun from this image is named after it until it's saved, as an opened project is.
             if tab.session.sourceImageURL == url { tab.defaultName = url.deletingPathExtension().lastPathComponent }
         }
@@ -273,9 +273,9 @@ final class ProjectWorkspace {
         }
         let used = target.session.document?.layers.reduce(0) { $0 + ($1.asset.map { $0.image.width * $0.image.height } ?? 0) } ?? 0
         let added = copied.reduce(0) { $0 + ($1.asset.map { $0.image.width * $0.image.height } ?? 0) }
-        guard used + added <= DocumentLimits.documentPixelBudget else { target.session.importError = "The copied layers exceed this project’s \(DocumentLimits.documentBudgetMegapixels)-megapixel limit."; return }
+        guard used + added <= DocumentLimits.documentPixelBudget else { target.session.importError = localized("The copied layers exceed this project’s %@-megapixel limit.", DocumentLimits.documentBudgetMegapixels); return }
         guard target.session.canRetainGIFSources(in: (target.session.document?.layers ?? []) + copied) else {
-            target.session.importError = "The copied GIFs exceed this project’s animation memory limit."
+            target.session.importError = localizedString("The copied GIFs exceed this project’s animation memory limit.")
             return
         }
         isManaging = true

@@ -94,7 +94,10 @@ struct SettingsWindowMarker: NSViewRepresentable {
 
 private struct GeneralSettings: View {
     @AppStorage(CompositorAppearance.defaultsKey) private var appearance = CompositorAppearance.dark
+    @AppStorage(DirectImageSave.defaultsKey) private var directImageSave = false
+    @AppStorage(DirectImageSave.qualityKey) private var jpegQuality = DirectImageSave.defaultQuality
     @AppStorage(MCPAccess.defaultsKey) private var access = MCPAccess.undecided
+    private let directImageSaveDescription = "Open a compatible PNG or JPEG, then press ⌘S to overwrite the original. Layered images and unsupported edits save as .comp projects."
     private let mcpDescription = "Lets AI apps view and edit your open projects."
 
     var body: some View {
@@ -115,8 +118,33 @@ private struct GeneralSettings: View {
                 SettingsCard {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
+                            Text("Save edits to original images").font(SettingsText.title)
+                            Text(verbatim: localizedString(directImageSaveDescription)).font(SettingsText.note).foregroundStyle(.secondary)
+                        }
+                        .accessibilityHidden(true)
+                        Spacer()
+                        Toggle("Save edits to original images", isOn: $directImageSave)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
+                            .labelsHidden()
+                            .accessibilityHint(Text(verbatim: localizedString(directImageSaveDescription)))
+                    }
+                    if directImageSave {
+                        Divider()
+                        HStack {
+                            Text("JPEG quality").font(SettingsText.title)
+                            Spacer()
+                            AppSlider(value: $jpegQuality, in: 1...100, step: 1).frame(width: 150)
+                                .accessibilityLabel("JPEG quality")
+                            Text("\(Int(jpegQuality))%").monospacedDigit().frame(width: 48, alignment: .trailing)
+                        }
+                    }
+                }
+                SettingsCard {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text("Allow MCP control").font(SettingsText.title)
-                            Text(mcpDescription).font(SettingsText.note).foregroundStyle(.secondary)
+                            Text(verbatim: localizedString(mcpDescription)).font(SettingsText.note).foregroundStyle(.secondary)
                         }
                         .accessibilityHidden(true)
                         Spacer()
@@ -126,7 +154,7 @@ private struct GeneralSettings: View {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                         .labelsHidden()
-                        .accessibilityHint(mcpDescription)
+                        .accessibilityHint(Text(verbatim: localizedString(mcpDescription)))
                     }
                     Divider()
                     Text("Add Compositor to your AI app").font(SettingsText.note).foregroundStyle(.secondary)
@@ -134,9 +162,6 @@ private struct GeneralSettings: View {
                     // though what's connected is kept for when it's turned on again.
                     ForEach(MCPClient.allCases, id: \.self) { MCPClientRow(client: $0, allowed: access == .allowed) }
                         .disabled(access != .allowed)
-                    if access != .allowed {
-                        Text("Turn on Allow MCP control to connect AI apps.").font(SettingsText.note).foregroundStyle(.secondary)
-                    }
                     if let problem = MCPConnect.shared.problem {
                         Text(problem).font(SettingsText.note).foregroundStyle(.red)
                     }
@@ -174,7 +199,7 @@ private struct FilterSettingsPage: View {
 
     private func column(_ title: String, filters: [FilterKind]) -> some View {
         SettingsCard(spacing: 0, insets: EdgeInsets(top: 15, leading: 8, bottom: 10, trailing: 8)) {
-            Text(title).font(SettingsText.title).padding(.horizontal, 7)
+            Text(verbatim: localizedString(title)).font(SettingsText.title).padding(.horizontal, 7)
                 .accessibilityAddTraits(.isHeader)
             Divider().padding(.horizontal, 7).padding(.top, 11).padding(.bottom, 6)
             ForEach(filters, id: \.self) { kind in
@@ -198,7 +223,7 @@ private struct FilterVisibilityRow: View {
                     .font(.system(size: 12))
                     .frame(width: 16, height: 16)
                     .foregroundStyle(hovering ? .primary : .secondary)
-                Text(name).font(SettingsText.name)
+                Text(verbatim: localizedString(name)).font(SettingsText.name)
                     .foregroundStyle(.primary)
             }
             .opacity(isVisible ? 1 : 0.35)
@@ -273,8 +298,8 @@ private struct UpdateSettings: View {
 
     private func detail(_ label: String, value: String) -> some View {
         HStack(spacing: 8) {
-            Text(label).foregroundStyle(.secondary)
-            Text(value)
+            Text(verbatim: localizedString(label)).foregroundStyle(.secondary)
+            Text(verbatim: localizedString(value))
         }
     }
 }
@@ -328,7 +353,7 @@ private struct MCPClientRow: View {
                         Circle().fill(.green).frame(width: 6, height: 6).accessibilityLabel("Connected")
                     }
                 }
-                Text(note).font(SettingsText.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: localizedString(note)).font(SettingsText.note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             Group {

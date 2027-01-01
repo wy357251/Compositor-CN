@@ -120,7 +120,7 @@ struct ImageSizeSheet: View {
             Text("Image Size").font(.title2.bold()).modifier(PanelTitleColor())
             Text(verbatim: localized("Current: %@ × %@ pixels", document.width, document.height)).foregroundStyle(.secondary)
             Picker("Units", selection: $unit) {
-                ForEach(units.filter { resample || ($0 != "Pixels" && $0 != "Percent") }, id: \.self) { Text($0) }
+                ForEach(units.filter { resample || ($0 != "Pixels" && $0 != "Percent") }, id: \.self) { Text(verbatim: localizedString($0)) }
             }
             HStack {
                 Text("Width").frame(width: 75, alignment: .leading)

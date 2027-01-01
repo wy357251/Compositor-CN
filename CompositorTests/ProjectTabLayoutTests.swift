@@ -43,9 +43,10 @@ struct ProjectTabLayoutTests {
     }
 
     @Test func overflowLabelIsSingularForOneTab() {
-        #expect(projectTabOverflowLabel(for: 1) == "1 more tab")
-        #expect(projectTabOverflowLabel(for: 2) == "2 more tabs")
-        #expect(projectTabOverflowLabel(for: 11) == "11 more tabs")
+        // The pill's wording follows the interface language; the singular/plural split is what's under test.
+        #expect(projectTabOverflowLabel(for: 1) == localizedString("1 more tab"))
+        #expect(projectTabOverflowLabel(for: 2) == localized("%@ more tabs", 2))
+        #expect(projectTabOverflowLabel(for: 11) == localized("%@ more tabs", 11))
     }
 
     @Test func unmeasuredWidthShowsEverythingRatherThanGuessing() {

@@ -67,9 +67,9 @@ nonisolated enum CameraRawPresetError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidName: return "A preset needs a name of 1 to \(CameraRawPresetStore.nameLimit) characters."
-        case .nameTaken(let name): return "There's already a preset called “\(name)”."
-        case .missing(let name): return "There's no preset called “\(name)”."
+        case .invalidName: return localized("A preset needs a name of 1 to %@ characters.", CameraRawPresetStore.nameLimit)
+        case .nameTaken(let name): return localized("There's already a preset called “%@”.", name)
+        case .missing(let name): return localized("There's no preset called “%@”.", name)
         }
     }
 }

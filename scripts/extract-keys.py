@@ -179,7 +179,10 @@ def collect():
             for match in re.finditer(labeled, source):
                 literals_in(match.group(0), keys)
             # AppKit properties: nothing looks these up, so the literal is the key.
-            for match in re.finditer(r'\.(?:stringValue|title|placeholderString)\s*=\s*"(?:[^"\\]|\\.)*"', source):
+            for match in re.finditer(r'\.(?:stringValue|title|placeholderString|accessibilityDescription|messageText|informativeText|message|prompt)'
+                                     r'\s*=\s*"(?:[^"\\]|\\.)*"', source):
+                literals_in(match.group(0), keys)
+            for match in re.finditer(r'addButton\(withTitle: (?:\w+ \? )?"(?:[^"\\]|\\.)*"', source):
                 literals_in(match.group(0), keys)
             for match in re.finditer(r'\.(?:setAccessibilityLabel|setAccessibilityTitle)\(\s*"(?:[^"\\]|\\.)*"', source):
                 literals_in(match.group(0), keys)
@@ -191,6 +194,39 @@ def collect():
 def keys_update(keys, source, match):
     for argument in arguments(source, match.end() - 1):
         literals_in(argument, keys)
+
+
+def enum_labels():
+    """`Text(verbatim: localizedString($0.rawValue))` hands a runtime String to the lookup, so no literal anywhere
+    names the key. Every `String` enum's raw values are collected here instead, as the labels they show."""
+    missing = {}
+    for dirpath, _, filenames in os.walk(ROOT):
+        for name in sorted(filenames):
+            if not name.endswith('.swift'):
+                continue
+            path = os.path.join(dirpath, name)
+            source = strip_comments(open(path, encoding='utf-8').read())
+            for match in re.finditer(r'enum\s+\w+[^{]*String[^{]*\{', source):
+                i, depth = match.end(), 1
+                while i < len(source) and depth:
+                    depth += source[i] == '{'
+                    depth -= source[i] == '}'
+                    i += 1
+                lines, values = source[match.end():i].splitlines(), []
+                index = 0
+                while index < len(lines):
+                    statement = lines[index].strip()
+                    if statement.startswith('case ') and '=' in statement:
+                        while index + 1 < len(lines) and re.match(r'^\s+\w+\s*=\s*"', lines[index + 1]):
+                            index += 1
+                            statement += ' ' + lines[index].strip()
+                        values += [v for v in re.findall(r'"((?:[^"\\]|\\.)*)"', statement) if v]
+                    index += 1
+                for value in values:
+                    # A label, not a symbol name, a preference key, or a Core Image filter class.
+                    if value[:1].isupper() and '\\(' not in value and not value.startswith('CI'):
+                        missing.setdefault(path, []).append(value)
+    return missing
 
 
 def main():
@@ -205,6 +241,12 @@ def main():
     print(f'{len(keys)} keys used, {len(catalog)} registered, {len(missing)} missing -> {OUT}')
     for key in missing:
         print('  •', key if len(key) < 110 else key[:107] + '…')
+    labels = {p: sorted({v for v in vs if v not in catalog and v not in NEUTRAL}) for p, vs in enum_labels().items()}
+    labels = {p: v for p, v in labels.items() if v}
+    if labels:
+        print('enum rawValues shown through a lookup but not registered:')
+        for path in sorted(labels):
+            print(f'  {path}: ' + ', '.join(repr(v) for v in labels[path]))
     if interpolated:
         print(f'{len(interpolated)} interpolated literals (need an explicit key; SwiftUI\'s own cannot be named):')
         for site in interpolated:

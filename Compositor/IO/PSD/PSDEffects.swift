@@ -29,7 +29,7 @@ nonisolated enum PSDEffects {
             }
             if found.isEmpty, case .descriptor(let item)? = root[key], flag(item["present"]) ?? true { found.append(item) }
             guard let first = found.first else { return nil }
-            if found.count > 1 { notes.append("Only the first \(name) of \(found.count) was kept.") }
+            if found.count > 1 { notes.append(localized("Only the first %@ of %@ was kept.", name, found.count)) }
             return (first, allShown && (flag(first["enab"]) ?? true))
         }
         func color(_ items: [String: PSDDescriptorValue]) -> (CGFloat, CGFloat, CGFloat)? {

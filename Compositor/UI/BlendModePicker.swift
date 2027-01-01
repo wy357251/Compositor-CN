@@ -4,14 +4,29 @@ import AppKit
 struct BlendModePicker: NSViewRepresentable {
     let session: EditorSession
     func makeCoordinator() -> Coordinator { Coordinator(session: session) }
-    func makeNSView(context: Context) -> NSPopUpButton {
-        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+
+    /// The menu's items, one per mode. Each carries its mode: the titles are in the interface language,
+    /// so a mode can't be read back out of the text it shows.
+    static func populate(_ button: NSPopUpButton) {
         // Grouped as Photoshop groups them — darkening, lightening, contrast, comparative, component —
         // with a line between, so a long list stays readable.
         for (index, group) in LayerBlendMode.groups.enumerated() {
             if index > 0 { button.menu?.addItem(.separator()) }
-            for mode in group { button.addItem(withTitle: mode.rawValue) }
+            for mode in group {
+                let item = NSMenuItem(title: localizedString(mode.rawValue), action: nil, keyEquivalent: "")
+                item.representedObject = mode
+                button.menu?.addItem(item)
+            }
         }
+    }
+    static func mode(of item: NSMenuItem?) -> LayerBlendMode? { item?.representedObject as? LayerBlendMode }
+    static func select(_ button: NSPopUpButton, mode: LayerBlendMode) {
+        if let index = button.itemArray.firstIndex(where: { Self.mode(of: $0) == mode }) { button.selectItem(at: index) }
+    }
+
+    func makeNSView(context: Context) -> NSPopUpButton {
+        let button = NSPopUpButton(frame: .zero, pullsDown: false)
+        Self.populate(button)
         button.menu?.delegate = context.coordinator
         button.target = context.coordinator
         button.action = #selector(Coordinator.choose(_:))
@@ -33,7 +48,7 @@ struct BlendModePicker: NSViewRepresentable {
     func updateNSView(_ button: NSPopUpButton, context: Context) {
         button.isEnabled = session.canEditAppearance
         if !context.coordinator.tracking {
-            button.selectItem(withTitle: (session.activeLayer?.blendMode ?? .normal).rawValue)
+            BlendModePicker.select(button, mode: session.activeLayer?.blendMode ?? .normal)
         }
     }
     static func dismantleNSView(_ button: NSPopUpButton, coordinator: Coordinator) {
@@ -55,7 +70,7 @@ struct BlendModePicker: NSViewRepresentable {
             // AppKit briefly reports no highlighted item while dismissing the menu.
             // Keep the last preview alive until the selection action has committed so
             // the canvas never flashes back to the layer's previous mode.
-            guard let mode = item.flatMap({ LayerBlendMode(rawValue: $0.title) }) else { return }
+            guard let mode = BlendModePicker.mode(of: item) else { return }
             highlightedMode = mode
             session.previewBlendMode(mode, for: layerID)
         }
@@ -71,9 +86,9 @@ struct BlendModePicker: NSViewRepresentable {
         }
         @objc func choose(_ button: NSPopUpButton) {
             guard session.activeLayerID == layerID,
-                  let mode = highlightedMode ?? button.selectedItem.flatMap({ LayerBlendMode(rawValue: $0.title) }) else { return }
+                  let mode = highlightedMode ?? BlendModePicker.mode(of: button.selectedItem) else { return }
             session.setLayerBlendMode(mode)
-            button.selectItem(withTitle: mode.rawValue)
+            BlendModePicker.select(button, mode: mode)
             highlightedMode = nil
             session.refreshCanvasPreview?()
         }

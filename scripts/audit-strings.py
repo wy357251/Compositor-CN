@@ -29,7 +29,8 @@ CHECKS = [
      [r'(?:let|var)\s+\w*(?:[Nn]ames|[Tt]itles|[Ll]abels)\w*\s*(?::\s*\[String\])?\s*=\s*\[\s*"[A-Z]']),
     # AppKit reads these properties as plain strings; nothing in the toolchain looks them up.
     ('G. AppKit string property assigned from a literal or a computed string',
-     [r'\.(stringValue|title|placeholderString|accessibilityTitle|accessibilityLabel)\s*=\s*(?!\w*[Ll]ocalized)',
+     [r'\.(stringValue|title|placeholderString|accessibilityTitle|accessibilityLabel|accessibilityDescription|messageText|informativeText|message|prompt|nameFieldLabel)\s*=\s*(?!\w*[Ll]ocalized)',
+      r'addButton\(withTitle: (?!\w*[Ll]ocalized)',
       r'\.setAccessibilityTitle\((?!\w*[Ll]ocalized)']),
 ]
 

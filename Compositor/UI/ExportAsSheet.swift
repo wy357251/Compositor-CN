@@ -184,7 +184,7 @@ struct ExportAsSheet: View {
                 if format == .psd, let notes = snapshot.flatMap({ PSDWriter.summary(PSDWriter.notes(for: $0)) }) {
                     GridRow {
                         Text("Changes")
-                        Text(notes).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: notes).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: 420, alignment: .leading)
                     }
                 }
@@ -243,7 +243,7 @@ struct ExportAsSheet: View {
                 if format == .pdf {
                     GridRow {
                         Text("Page")
-                        Text(pageSize).foregroundStyle(.secondary)
+                        Text(verbatim: pageSize).foregroundStyle(.secondary)
                     }
                 }
                 if format == .gif {
@@ -263,7 +263,7 @@ struct ExportAsSheet: View {
                     }
                     GridRow {
                         Text("Frames")
-                        Text(gifSummary).foregroundStyle(.secondary)
+                        Text(verbatim: gifSummary).foregroundStyle(.secondary)
                     }
                 }
                 // JPEG has no transparency, and a PDF's page shows through it, so both fill it with a color.
@@ -311,7 +311,7 @@ struct ExportAsSheet: View {
                     .configuredNativeShortcut(.return)
                     .disabled(!isReady || movieJob != nil)
             }
-            if let error { Text(error).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true).frame(maxWidth: JPEGPreview.frame.width, alignment: .leading) }
+            if let error { Text(verbatim: localizedString(error)).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true).frame(maxWidth: JPEGPreview.frame.width, alignment: .leading) }
         }
         .padding(24)
         .onAppear {
@@ -454,11 +454,11 @@ struct ExportAsSheet: View {
         return snapshot.gifExportLayers.contains { (snapshot.animations[$0.id]?.frames.count ?? 0) > 1 }
     }
     private var gifSummary: String {
-        guard !(snapshot?.gifExportLayers ?? []).isEmpty else { return "1 frame · Still canvas" }
+        guard !(snapshot?.gifExportLayers ?? []).isEmpty else { return localizedString("1 frame · Still canvas") }
         guard let schedule = gifSchedule else { return "—" }
-        let count = "\(schedule.frames.count) \(schedule.frames.count == 1 ? "frame" : "frames")"
+        let count = localized(schedule.frames.count == 1 ? "%@ frame" : "%@ frames", schedule.frames.count)
         let durations = schedule.durations
-        return "\(count) · \(durations.reduce(0, +).formatted(.number.precision(.fractionLength(0...2)))) s"
+        return localized("%@ · %@ s", count, durations.reduce(0, +).formatted(.number.precision(.fractionLength(0...2))))
     }
 
     /// RGB or CMYK: one small menu, as few need CMYK. The profile CMYK goes through is View › CMYK › Profile's, named in
@@ -475,7 +475,7 @@ struct ExportAsSheet: View {
     private func loadProfile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "icc") ?? .data, UTType(filenameExtension: "icm") ?? .data]
-        panel.message = "Choose a CMYK ICC profile, such as the one your printer gave you"
+        panel.message = localizedString("Choose a CMYK ICC profile, such as the one your printer gave you")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { session.proofProfile = try CMYK.load(url) }
         catch { self.error = error.localizedDescription }
@@ -537,7 +537,7 @@ struct ExportAsSheet: View {
     private var pageSize: String {
         let dpi = raster.resolution > 0 ? raster.resolution : 72
         let inches = { (pixels: Int) in (Double(pixels) / dpi).formatted(.number.precision(.fractionLength(0...2))) }
-        return "\(inches(width)) × \(inches(height)) in at \(Int(dpi.rounded())) DPI"
+        return localized("%@ × %@ in at %@ DPI", inches(width), inches(height), Int(dpi.rounded()))
     }
     private var percent: String { "\(Int((shownZoom * 100).rounded()))%" }
     private func zoomBy(_ direction: Int) {

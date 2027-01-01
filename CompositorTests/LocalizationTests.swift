@@ -126,7 +126,55 @@ struct LocalizationTests {
                     "Warp", "Reset Warp", "Undo Last", "Distress", "Ink", "Dot Size", "Color Separation",
                     "Exclude Areas…", "Clear Exclusions", "Presets", "No presets yet", "Rename", "Delete",
                     "Filters", "Shortcuts", "None", "Medium", "High", "Low",
-                    "Save these settings as a preset", "New preset name", "Hidden filters are still available in Search Commands."] {
+                    "Save these settings as a preset", "New preset name", "Hidden filters are still available in Search Commands.",
+                    // 2.3: the Light brush's names, the direct-save prompts, an alert's buttons, and the titles a
+                    // panel or window is handed as a plain String.
+                    "Dodge", "Burn", "Neutral", "Overwrite", "Replace", "Revert", "Keep Mine", "Don’t Save",
+                    "Allow", "Don’t Allow", "Export", "What’s new", "Install Update", "Install and Relaunch",
+                    "Remind Me Later", "Skip This Version", "Save edits to original images", "JPEG quality",
+                    "Color Picker (Text Color)", "Color Picker (Fill Color)", "Color Picker (Stroke Color)",
+                    "Color Picker (Background Color)", "Color Picker (Foreground Color)",
+                    "Dark Color", "Light Color", "Vignette Color", "Volumetric Light Color",
+                    "Point Sample", "3 by 3 Average", "5 by 5 Average", "Bake and Delete", "Remove Links and Delete",
+                    "Airbrush has adjustable softness. Pen lays smooth, tapered ink. Pencil builds up graphite. Light dodges and burns in color.",
+                    "Saving will replace the original image. To keep both, cancel and choose File › Save As.",
+                    "The original has changed or is no longer available. Use Save As to keep your edits in a separate project.",
+                    "The original image’s format could not be preserved. Use Save As to keep your edits in a project.",
+                    "Perspective Crop can’t resample an animated GIF layer. Crop it with the frame instead.",
+                    "MOV export supports up to 8,192 pixels per side. Export a smaller size.",
+                    "Another app changed this project. You can revert to the version on disk, losing your unsaved changes, or keep what you have.",
+                    // Enum rawValues, which reach the lookup as a variable no literal-level scan can see: the Filter
+                    // menu, the blend-mode pop-up, the unit and dither pickers, the guide styles, the tool tips.
+                    "Volumetric Light", "Rim Light", "Reduce Noise", "Pixelate", "Retro Print",
+                    "Normal", "Darken", "Multiply", "Color Burn", "Linear Burn", "Lighten", "Screen", "Color Dodge",
+                    "Linear Dodge (Add)", "Overlay", "Soft Light", "Hard Light", "Vivid Light", "Linear Light",
+                    "Pin Light", "Hard Mix", "Difference", "Exclusion", "Divide", "Luminosity",
+                    "Percent", "Inches", "Centimeters", "Millimeters", "Global", "Point", "Point Color",
+                    "Halftone Dots", "Halftone Lines", "Halftone Diamonds", "Mac Patterns", "Atkinson (Classic Mac)",
+                    "Lines", "Dashed Lines", "Light Gray", "Light Blue", "Light Red", "Medium Blue", "Yellow",
+                    "Magenta", "Cyan", "Gray", "Color + neutral midtones", "Channel Pack",
+                    "Type (T)", "Marquee (M)", "Lasso (L)", "Crop (C)", "Hand (H)", "Zoom (Z)",
+                    "Brush (B) · Eraser (E)", "Magic (W) · Tab switches Wand and Object",
+                    "Spot Healing Brush (J)", "Clone Stamp (S) · Option-click sets the source", "Smear (R)",
+                    // Panels that show a String they were handed: the settings columns, the shortcut recorder's
+                    // warnings, a movie's refusal, and the PSD conversion report.
+                    "Filter & Adjustment Layer", "Filter Only", "Choose a single key with optional modifiers.",
+                    "Text-editing shortcuts need Command, Option, or Control so they do not replace normal typing.",
+                    "Movie unavailable. Right-click the timeline to relink and play.",
+                    "The copied GIFs exceed this project’s animation memory limit.",
+                    "1 more tab", "1 frame · Still canvas", "Scale", "Some dropped items couldn’t be read. Drag JPEG, PNG, GIF, HEIC, HEIF, TIFF, WebP, PDF, or Photoshop (PSD) files from Finder.",
+                    // What the app says when it refuses to paint, when a PSD needed converting, and when an MCP
+                    // client is being wired up — all handed to a view as a finished String.
+                    "Several layers are selected. Select just one to paint on it.",
+                    "Nothing is selected, so there’s nowhere to paint. Choose Select › Deselect (⌘D) to paint anywhere.",
+                    "Option-click where Clone Stamp should copy from first.",
+                    "The layer mask is turned off. Shift-click its thumbnail to turn it on, then paint.",
+                    "The smart object was rasterized. Linked contents can’t be edited.",
+                    "Layer effects were discarded, so the appearance may differ.",
+                    "Editable Photoshop text becomes pixels and can’t be retyped.",
+                    "Cropped to the canvas so the file fits in memory. Pixels outside the canvas weren't imported.",
+                    "Connected. Ask ChatGPT in a new chat.", "Click Install in Claude to finish.",
+                    "Installed version", "Paste into Terminal.", "Show mask alone"] {
             #expect(localizedString(key) != key, "\(key) is still English")
         }
         #expect(localized("Align %@", localizedString("Left Edges")) != "Align Left Edges")
@@ -149,6 +197,28 @@ struct LocalizationTests {
         #expect(localized("About %@", "12 MB").contains("12 MB"))
         #expect(localized("Hidden filters are still available in Search Commands (%@).", "⌘F").contains("⌘F"))
         #expect(localized("Clipping mask based on %@. Option-click the bottom of its row to release.", "BG").contains("BG"))
+        // 2.3's composed lines. `nameLimit` is an `Int` handed to `%@`, the crash this file remembers.
+        #expect(localized("Color Picker (%@)", localizedString("Dark Color")).contains(localizedString("Dark Color")))
+        #expect(localized("Save changes to %@?", "poster.png").contains("poster.png"))
+        #expect(localized("Overwrite “%@”?", "poster.jpg").contains("poster.jpg"))
+        #expect(localized("“%@” was changed on disk.", "photo.png").contains("photo.png"))
+        #expect(localized("A preset needs a name of 1 to %@ characters.", 64).contains("64"))
+        #expect(localized("%@ layers have nothing to export", 3).contains("3"))
+        #expect(localized("%@ of these files already exist in “%@”. Replace them?", 2, "out").contains("out"))
+        #expect(localized("%@ %@ is ready to install — you have %@.", "Compositor", "2.3.1", "2.2.1").contains("2.3.1"))
+        #expect(localized("%@ · D black and white · X swap · [ ] size · Shift-[ ] hardness · 1–0 opacity · Escape cancel",
+                         localizedString("Dodge")).contains(localizedString("Dodge")))
+        #expect(localized("There's already a preset called “%@”.", "Look 1").contains("Look 1"))
+        #expect(localized("This project uses format version %@. This app supports versions 1–%@.", 99, 28).contains("99"))
+        #expect(localized("%@ more tabs", 3).contains("3"))
+        #expect(localized("%@ × %@ in at %@ DPI", "8.5", "11", 300).contains("300"))
+        #expect(localized("%@ · %@ s", localized("%@ frames", 2), "4.2").contains("4.2"))
+        #expect(localized("%@ and %@ more", "“BG”", 2).contains("BG"))
+        #expect(localized("“%@” is hidden, or inside a hidden folder. Show it to paint on it.", "BG").contains("BG"))
+        #expect(localized("That text box exceeds the %@-pixel or %@-megapixel limit.", 30_000, 100).contains("30000"))
+        #expect(localized("Blend mode “%@” isn’t supported and will be applied as Normal.", "CCBurn").contains("CCBurn"))
+        #expect(localized("%@ is assigned to both %@ and %@.", "⌘Q", localizedString("Cancel"), localizedString("Replace"))
+                .contains("⌘Q"))
         // The escaped percent has to survive as a percent, which is the bug this file exists to remember.
         let zoom = localized("Zoom in (⌘+), now %@. At 100%% each pixel of the export is one pixel of the screen", 100)
         #expect(zoom.contains("100%"), "escaped percent came back as: \(zoom)")
@@ -219,6 +289,16 @@ struct LocalizationTests {
         let session = try session()
         for kind in LayerEffectKind.allCases {
             render(EffectsSheet(session: session, kind: kind), "Layer Effect (\(kind.rawValue))")
+        }
+    }
+
+    @Test func brushControlsLayOutWithEveryTip() throws {
+        // The Light tip's help lines are composed per tool state and handed to `.help` as a plain String.
+        let session = try session()
+        session.selectTool(.brush)
+        for kind in BrushKind.allCases {
+            session.brushKind = kind
+            render(BrushControls(session: session), "Brush controls (\(kind.rawValue))")
         }
     }
 

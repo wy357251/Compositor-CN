@@ -1,6 +1,6 @@
 # Compositor-CN
 
-Compositor 的简体中文分支。上游是 [robbietilton/Compositor](https://github.com/robbietilton/Compositor)——一款面向 Mac 的免费开源图像编辑器，自称 "The Photoshop alternative for Mac"。本仓库在它的基础上加入简体中文界面，内容跟随上游 **v2.2.1**。
+Compositor 的简体中文分支。上游是 [robbietilton/Compositor](https://github.com/robbietilton/Compositor)——一款面向 Mac 的免费开源图像编辑器，自称 "The Photoshop alternative for Mac"。本仓库在它的基础上加入简体中文界面，内容跟随上游 **v2.3.1**。
 
 Adobe Photoshop 太贵，而 GIMP 之类的工具又不够顺手，难以让人保持专注——这是原作者 Robbie Tilton 做 Compositor 的原因。目标是做一个功能完整、完全免费开源的图像编辑器：他过去用 Photoshop 做合成与后期，所以 Compositor 围绕那套工作流设计，提供产出像素级成图所需的工具。因为开源，你可以直接拿到 Xcode 工程，按需添加、移除或修改任何功能。
 
@@ -38,15 +38,16 @@ brew install --cask robbietilton-compositor
 defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 ```
 
-译文存放在 `Compositor/Localizable.xcstrings`（Xcode String Catalog，1196 个键），工程在 `knownRegions` 里注册了 `"zh-Hans"`。绝大部分界面靠 SwiftUI 的 `LocalizedStringKey` 自动生效，不需要改代码；只有少数地方加了改动，见下。
+译文存放在 `Compositor/Localizable.xcstrings`（Xcode String Catalog，1407 个键），工程在 `knownRegions` 里注册了 `"zh-Hans"`。绝大部分界面靠 SwiftUI 的 `LocalizedStringKey` 自动生效，不需要改代码；只有少数地方加了改动，见下。
 
 覆盖范围目前是这样的：
 
-- **已中文化**：菜单栏与全部命令（含「滤镜」子菜单、「新建调整图层」子菜单）、编辑菜单里的撤销 / 重做动作名、图层面板的右键命令与效果行、各处下拉框的取值（单位、形状、抖动样式、镜头效果、散景形状、Camera Raw 分区等）、命令面板（⌘F）、工具属性栏、调整与滤镜面板的参数名与其 tooltip、画布大小的锚点（左上 / 居中…）与动态行数、对齐与分布图层的按钮与 tooltip、1.8 新增的设置窗口（通用 / 快捷键 / 更新、外观、MCP 连接）、视频与 GIF 时间轴控件、画布上方的图层蒙版与校样胶囊、以及对话框与面板的窗口标题（「导出为」「画布大小」「打开项目」…）、图像大小对话框、导出对话框、参考线、**全部 11 个错误类型的提示文字**（工程损坏、导入导出失败、选区过于复杂等），以及大部分 tooltip 与 VoiceOver 标签——含 1.6.x 新增的体积光、边缘光、减少杂色面板，GIF 与导出预览的播放暂停按钮，选区扩展 / 收缩 / 羽化，图层页签的拖放提示，以及「显示附加元素」「距离」开关；1.9 的三种画笔（气刷 / 钢笔 / 铅笔）、「填充」图层效果、WebP 导出选项与放宽后的 PSD 导入错误提示；以及 2.x 的扭曲网格、复古印刷、透视裁切、像素化、Camera Raw 预设菜单、影片导出画质与体积估算、设置里的滤镜可见性与隐藏滤镜的搜索提示也都已入库。
+- **已中文化**：菜单栏与全部命令（含「滤镜」子菜单、「新建调整图层」子菜单）、编辑菜单里的撤销 / 重做动作名、图层面板的右键命令与效果行、各处下拉框的取值（单位、形状、抖动样式、镜头效果、散景形状、Camera Raw 分区等）、命令面板（⌘F）、工具属性栏、调整与滤镜面板的参数名与其 tooltip、画布大小的锚点（左上 / 居中…）与动态行数、对齐与分布图层的按钮与 tooltip、1.8 新增的设置窗口（通用 / 快捷键 / 更新、外观、MCP 连接）、视频与 GIF 时间轴控件、画布上方的图层蒙版与校样胶囊、以及对话框与面板的窗口标题（「导出为」「画布大小」「打开项目」…）、图像大小对话框、导出对话框、参考线、**全部 11 个错误类型的提示文字**（工程损坏、导入导出失败、选区过于复杂等），以及大部分 tooltip 与 VoiceOver 标签——含 1.6.x 新增的体积光、边缘光、减少杂色面板，GIF 与导出预览的播放暂停按钮，选区扩展 / 收缩 / 羽化，图层页签的拖放提示，以及「显示附加元素」「距离」开关；1.9 的三种画笔（气刷 / 钢笔 / 铅笔）、「填充」图层效果、WebP 导出选项与放宽后的 PSD 导入错误提示；以及 2.x 的扭曲网格、复古印刷、透视裁切、像素化、Camera Raw 预设菜单、影片导出画质与体积估算、设置里的滤镜可见性与隐藏滤镜的搜索提示；2.3 的光照画笔（含状态栏提示）、原地存储原图的确认与错误提示、设置里的「将编辑存储到原图」与 JPEG 质量也都已入库。
+- **这一版补齐的两处大缺口**：此前从没进目录的**枚举显示名**（20 个混合模式、新建与画布大小的单位、抖动样式、参考线颜色与样式、工具栏 tooltip、魔棒取样方式、Camera Raw 分区、5 个滤镜名），以及**对话框的正文与按钮**——`NSAlert` 的 `messageText` / `informativeText` / `addButton(withTitle:)` 与 `NSOpenPanel` 的 `message` / `prompt` 收的都是普通 `String`，一条自动机制都管不到，于是「要存储对 X 的更改吗？」这类提示一直是英文。
 - **无需翻译**：裁切比例（`1:1`、`4:3`、`16:9`）、色彩缩写（`RGB`、`HSL`）与只含数字单位的动态文案（`1,200 × 800 px`、`150%`、`40 ms · 25 fps`），两种语言写法相同。
 - **故意保持英文**：图层的默认名（`Layer 1`、形状与滤镜产生的图层名）。这些会被写进 `.comp` 工程文件，属于文档内容而不是界面文字，本地化会让分支的工程与上游不一致。
 
-有六类文字不是干净的 SwiftUI 字面量，得靠代码改动接上目录：
+有八类文字不是干净的 SwiftUI 字面量，得靠代码改动接上目录：
 
 1. **枚举名当标题用**。菜单与撤销标题原先显示枚举的 `rawValue`（`Gaussian Blur`、`Add Noise` 等），而 `AdjustmentKind` 的 `rawValue` 同时是写进工程文件的存档键，不能改。所以给 `FilterKind`、`AdjustmentKind`、`LayerEffectKind` 各加了一层只用于显示的 `displayName`，`rawValue` 原样保留。
 2. **AppKit 构造的菜单**。图层面板右键菜单用 `NSMenuItem(title:)`，它收的是普通 `String`，不会自动查表，所以在构造处显式走 `localizedString(_:)`。
@@ -57,7 +58,11 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 
 第六类是**算出来的字符串**：`.help(isPlaying ? "Pause" : "Play")`、`.accessibilityLabel(kind.rawValue + " color")`、`show(title: operation.rawValue + " Selection")`、`Text("Light \(index + 1)")`。字面量一旦经过三元式、拼接或插值，SwiftUI 收到的就是 `String`，同样不查表；而插值字面量（`Text("\(x) px")`）虽然走 `LocalizedStringKey`，它生成的目录键无法在不开界面的情况下确定，猜错就是静默失效。所以这类要么在调用处套 `localizedString(...)`（整句成为键），要么改成显式格式键 `localized("Light %@", …)`。纯数字与单位的插值（`1,200 × 800 px`、`150%`、`40 ms · 25 fps`）保持原样，两种语言写法相同。
 
-同步后必跑的两个脚本守的就是这两类：`scripts/audit-strings.py` 列出把显示文字交给变量、三元式、拼接或 AppKit 属性的位置（合并可能不报冲突就把它们退回上游版本，1.6.6 与 1.8.2 都发生过），`scripts/extract-keys.py` 把源码里所有会被当作键的字符串收集起来与目录比对，报出漏登记的键。
+第七类是**对话框的正文与按钮**，这一版才补上。`NSAlert` 的 `messageText` / `informativeText` / `addButton(withTitle:)` 与 `NSOpenPanel` 的 `message` / `prompt` 收的都是普通 `String`，SwiftUI 的自动机制完全够不着；窗口标题（第四类）修好之后，「要存储对 X 的更改吗？」和「不允许 / 覆盖 / 保留我的更改」这些提示看起来像是已经翻过了，其实整段仍是英文。带文件名的仍要拆成格式键（`localized("Overwrite “%@”?", name)`），否则文件名会混进键里。测试里靠按钮标题找按钮的地方（`TypeToolTests` 在提示框的视图树里找 `Don’t Save`）也要跟着改成 `localizedString("Don’t Save")`，否则在中文环境里找不到按钮而超时失败。
+
+第八类是**枚举的 `rawValue` 只在运行时才成为键**。`Text(verbatim: localizedString($0.rawValue))` 这类写法本身没错，但键在源码里没有对应的字面量，任何按字面量扫描的脚本都看不见它——20 个混合模式、新建画布与画布大小的单位、抖动样式、参考线颜色与样式、工具栏 tooltip、魔棒的取样方式就从这个盲区漏了出去，直到 2.3 逐项核对界面才发现。现在 `extract-keys.py` 会解析 `String` 枚举的 `rawValue` 单独报一遍。
+
+同步后必跑的两个脚本守的就是这几类：`scripts/audit-strings.py` 列出把显示文字交给变量、三元式、拼接或 AppKit 属性（含 `messageText` / `addButton(withTitle:)`）的位置（合并可能不报冲突就把它们退回上游版本，1.6.6 与 1.8.2 都发生过），`scripts/extract-keys.py` 把源码里所有会被当作键的字符串收集起来与目录比对，报出漏登记的键；它还会单独解析 `String` 枚举的 `rawValue`——这些键只在运行时才成型，源码里没有任何字面量可查，2.3 之前正是这个盲区让一批下拉框取值漏了很久。
 
 带参数的文案统一用 `localized("Current: %@ × %@ pixels", 宽, 高)`：键写死在源码里，因此可以逐条断言解析结果，不依赖 Xcode 的自动抽取（命令行构建不会抽取，只有 GUI 里构建或手动执行 Extract 才会）。两个约定：占位符一律用 `%@`，`localized` 会把参数转成 `NSString`，因为把 `Int` 直接交给 `%@` 会崩溃；译文里若出现字面的百分号，必须写成 `%%`，否则会被当成格式说明符吃掉。
 
@@ -65,7 +70,7 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 
 相应地，测试里对菜单标题与撤销名的断言写成 `localizedString("…")`，只关心动作身份、不依赖界面语言。
 
-`CompositorTests/LocalizationTests.swift` 守住这两条规则本身：它读构建产物里编译好的 `en.lproj` / `zh-Hans.lproj` 表，要求每个含 `%@` 的键的译文占位符与键一一对应（非格式键不许凭空造出 `%@`），并把每个格式译文按 `localized` 的方式填一遍；再把画布大小、图像大小、新建、导出（逐个格式）、全部滤镜面板、逐个图层样式与调整面板真的塞进 `NSHostingView` 走一次布局。加这两层是因为曾经有两类缺陷在 818 个测试全绿、构建也通过的情况下漏过：译文里未转义的 `%` 被当成格式说明符吃掉，以及把 `Int` 直接交给 `%@` 让对话框一打开就崩溃。测试里另有一条反向对照（`theConversionCheckIsNotBlind`），确认占位符检查真的能抓到这两种写法。
+`CompositorTests/LocalizationTests.swift` 守住这两条规则本身：它读构建产物里编译好的 `en.lproj` / `zh-Hans.lproj` 表，要求每个含 `%@` 的键的译文占位符与键一一对应（非格式键不许凭空造出 `%@`），并把每个格式译文按 `localized` 的方式填一遍；再把画布大小、图像大小、新建、导出（逐个格式）、全部滤镜面板、逐个图层样式、调整面板与四种画笔的属性栏真的塞进 `NSHostingView` 走一次布局；另有一组只在中文宿主下运行的断言，逐个确认上面八类的键真的解析成中文（含这一版补上的枚举显示名与对话框文字）。加这两层是因为曾经有两类缺陷在 818 个测试全绿、构建也通过的情况下漏过：译文里未转义的 `%` 被当成格式说明符吃掉，以及把 `Int` 直接交给 `%@` 让对话框一打开就崩溃。测试里另有一条反向对照（`theConversionCheckIsNotBlind`），确认占位符检查真的能抓到这两种写法。
 
 在 Xcode 里打开 `Localizable.xcstrings` 会自动抽取代码里尚未登记的键，补录的条目以「未翻译」状态出现，填上译文即可生效。
 
@@ -113,7 +118,8 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 ### 绘制与修图
 
 - 画笔工具：可调大小、硬度、不透明度与平滑度，分绘制与擦除两种模式（B 与 E），Shift 画直线
-- 三种画笔：气刷（柔和，可调硬度）、钢笔（平滑墨迹，收笔带笔锋）、铅笔（石墨落在纸纹上，反复涂抹逐渐加深）
+- 四种画笔：气刷（柔和，可调硬度）、钢笔（平滑墨迹，收笔带笔锋）、铅笔（石墨落在纸纹上，反复涂抹逐渐加深）与光照（以颜色减淡和加深）。光照绘制时读取所选图层及其下方的可见色调：亮色减淡、暗色加深、中性灰不动；画在透明区域则成为发光或阴影。按 D 恢复黑白、X 交换前景与背景色
+- 调整画笔的大小与硬度时，画布上会短暂显示对应大小的光圈（带硬度环）：改自属性栏时在画布中央，改自画布时跟随指针
 - 数位板压感控制画笔的大小与不透明度；钢笔与铅笔各自按自己的方式跟随压感
 - 修复画笔（内容识别）
 - 仿制图章，对齐或不对齐，可取样单个图层或全部图层
@@ -148,6 +154,7 @@ defaults write com.wy357251.compositor AppleLanguages -array zh-Hans
 - 大文档：内存预算随你的 Mac 容量调整；大到无法打开的 Photoshop 文件会把图层裁切到画布范围
 - 导出 PNG（⇧⌘E）与「导出为」（⇧⌥⌘S 或 ⇧⌥⌘W）：PNG、JPEG、WebP（有损，或在 100% 品质下无损）、按打印尺寸的单页 PDF，或在有 GIF 图层时导出动画 GIF，或在有影片图层时导出带声音的 MOV（可选高 / 中 / 低画质并预估体积），可缩放，带实时预览、JPEG 品质与目标体积，格式选择跨启动记住；「导出为」里的通道包会把图层打包进 PNG 的红绿蓝与 Alpha 通道，用于游戏贴图，而 RGB 分离的「拆分到图层」能把图层还原成那四个；在图层面板右键可把每个图层各自导出为裁到像素的 PNG；合并拷贝
 - 直接打开的图片再导出时保持原样：标签页用它的文件名，「导出为」与「存储」也从它的名字、目录与格式开始
+- 在设置里打开「将编辑存储到原图」后，单张兼容的 PNG/JPEG 可以用 ⌘S 原地覆盖存储（不动格式、不建工程；JPEG 质量可调）。有图层或改动超出该格式能力时仍按 `.comp` 工程存储
 - 项目保存的同时可以继续工作
 - 通篇采用 Photoshop 风格快捷键，可在「编辑 › 键盘快捷键」中自定义
 - 像 Photoshop 那样拖动数字标签来擦取其值

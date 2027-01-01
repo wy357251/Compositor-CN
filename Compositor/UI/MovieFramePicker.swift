@@ -302,7 +302,7 @@ struct MovieTimeline: View {
                 guard !Task.isCancelled else { return }
                 // Tried afresh next time: the disk it's on may be back.
                 releaseSource()
-                failure = "Movie unavailable. Right-click the timeline to relink and play."
+                failure = localizedString("Movie unavailable. Right-click the timeline to relink and play.")
             }
             job = nil
         }
@@ -335,7 +335,7 @@ struct MovieTimeline: View {
             } catch {
                 if !Task.isCancelled {
                     opening = nil
-                    failure = "Movie unavailable. Right-click the timeline to relink and scrub."
+                    failure = localizedString("Movie unavailable. Right-click the timeline to relink and scrub.")
                 }
             }
             if !Task.isCancelled { scrubJob = nil }
@@ -370,7 +370,7 @@ struct MovieTimeline: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 if keepFrame { stopPlayback() }
-                failure = "Movie unavailable. Right-click the timeline to relink and scrub."
+                failure = localizedString("Movie unavailable. Right-click the timeline to relink and scrub.")
                 requested = nil
                 session.moviePreview = nil
             }
